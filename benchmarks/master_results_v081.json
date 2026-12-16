@@ -1,0 +1,1159 @@
+{
+  "env": {
+    "dasr_version": "0.8.1",
+    "os": "Windows-11-10.0.26300-SP0",
+    "cpu": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+    "cpu_count": 16,
+    "python": "3.12.10",
+    "pyarrow": "26.0.1",
+    "duckdb": "2.0.1",
+    "lance": "15.0.0",
+    "vortex": "0.97.0",
+    "zstandard": "0.26.0",
+    "orc": true
+  },
+  "tier1_real": [
+    {
+      "label": "NYC Yellow Taxi 2024-01 (500k x 19)",
+      "stem": "nyc_yellow_500k",
+      "rows": 500000,
+      "cols": 19,
+      "arrow_ram_bytes": 70500000,
+      "formats": {
+        "Parquet v1 (Snappy)": {
+          "size_bytes": 10521008,
+          "enc_ms": 241.43,
+          "dec_ms": 10.18,
+          "exact": true
+        },
+        "Parquet v1 (Zstd-9)": {
+          "size_bytes": 8310505,
+          "enc_ms": 484.77,
+          "dec_ms": 10.82,
+          "exact": true
+        },
+        "Parquet v2 (LZ4)": {
+          "size_bytes": 10332608,
+          "enc_ms": 265.63,
+          "dec_ms": 10.34,
+          "exact": true
+        },
+        "Parquet v2 Tuned (Zstd-9)": {
+          "size_bytes": 8312519,
+          "enc_ms": 466.85,
+          "dec_ms": 12.19,
+          "exact": true
+        },
+        "Parquet v2 (Brotli-8)": {
+          "size_bytes": 8164422,
+          "enc_ms": 5843.97,
+          "dec_ms": 68.89,
+          "exact": true
+        },
+        "Apache ORC (Zstd)": {
+          "error": "Unknown error: Time zone file /usr/share/zoneinfo/GMT does not exist. Please install IANA time zone database and set TZDIR env."
+        },
+        "Arrow Feather v2 (Zstd)": {
+          "size_bytes": 9729450,
+          "enc_ms": 875.58,
+          "dec_ms": 42.4,
+          "exact": true
+        },
+        "DuckDB Native (ALP/FSST)": {
+          "error": "'_duckdb.DuckDBPyConnection' object has no attribute 'fetch_arrow_table'"
+        },
+        "Lance": {
+          "size_bytes": 18756546,
+          "enc_ms": 112.45,
+          "dec_ms": 80.61,
+          "exact": true
+        },
+        "Vortex (BtrBlocks+)": {
+          "size_bytes": 7308564,
+          "enc_ms": 241.29,
+          "dec_ms": 44.97,
+          "exact": true
+        },
+        "CSV + Zstd-9": {
+          "size_bytes": 8328330,
+          "enc_ms": 1025.36,
+          "dec_ms": 115.86,
+          "exact": true
+        },
+        "DASR v0.8.1 (Ordered)": {
+          "size_bytes": 4309872,
+          "enc_ms": 1174.15,
+          "dec_ms": 69.94,
+          "exact": true
+        },
+        "DASR v0.8.1 (Unordered)": {
+          "size_bytes": 3554460,
+          "enc_ms": 2295.43,
+          "dec_ms": 54.98,
+          "exact": true
+        }
+      },
+      "artifacts": {
+        "Parquet v1 (Snappy)": "D:\\dasr-table\\benchmarks\\master_artifacts\\nyc_yellow_500k.pq_v1_snappy.parquet",
+        "Parquet v1 (Zstd-9)": "D:\\dasr-table\\benchmarks\\master_artifacts\\nyc_yellow_500k.pq_v1_zstd9.parquet",
+        "Parquet v2 (LZ4)": "D:\\dasr-table\\benchmarks\\master_artifacts\\nyc_yellow_500k.pq_v2_lz4.parquet",
+        "Parquet v2 Tuned (Zstd-9)": "D:\\dasr-table\\benchmarks\\master_artifacts\\nyc_yellow_500k.pq_v2_tuned_zstd9.parquet",
+        "Parquet v2 (Brotli-8)": "D:\\dasr-table\\benchmarks\\master_artifacts\\nyc_yellow_500k.pq_v2_brotli8.parquet",
+        "Arrow Feather v2 (Zstd)": "D:\\dasr-table\\benchmarks\\master_artifacts\\nyc_yellow_500k.zstd.feather",
+        "Lance": "D:\\dasr-table\\benchmarks\\master_artifacts\\nyc_yellow_500k.lance",
+        "Vortex (BtrBlocks+)": "D:\\dasr-table\\benchmarks\\master_artifacts\\nyc_yellow_500k.vortex",
+        "CSV + Zstd-9": "D:\\dasr-table\\benchmarks\\master_artifacts\\nyc_yellow_500k.csv.zst",
+        "DASR v0.8.1 (Ordered)": "D:\\dasr-table\\benchmarks\\master_artifacts\\nyc_yellow_500k.v81.ord.dsr",
+        "DASR v0.8.1 (Unordered)": "D:\\dasr-table\\benchmarks\\master_artifacts\\nyc_yellow_500k.v81.unord.dsr"
+      }
+    },
+    {
+      "label": "NYC Green Taxi 2024-01 (56.5k x 20)",
+      "stem": "nyc_green_full",
+      "rows": 56551,
+      "cols": 20,
+      "arrow_ram_bytes": 8472167,
+      "formats": {
+        "Parquet v1 (Snappy)": {
+          "size_bytes": 1515592,
+          "enc_ms": 64.45,
+          "dec_ms": 11.22,
+          "exact": true
+        },
+        "Parquet v1 (Zstd-9)": {
+          "size_bytes": 1129395,
+          "enc_ms": 169.4,
+          "dec_ms": 11.89,
+          "exact": true
+        },
+        "Parquet v2 (LZ4)": {
+          "size_bytes": 1456788,
+          "enc_ms": 67.58,
+          "dec_ms": 10.84,
+          "exact": true
+        },
+        "Parquet v2 Tuned (Zstd-9)": {
+          "size_bytes": 1129679,
+          "enc_ms": 156.64,
+          "dec_ms": 9.39,
+          "exact": true
+        },
+        "Parquet v2 (Brotli-8)": {
+          "size_bytes": 1077596,
+          "enc_ms": 694.75,
+          "dec_ms": 14.66,
+          "exact": true
+        },
+        "Apache ORC (Zstd)": {
+          "error": "Unknown error: Time zone file /usr/share/zoneinfo/GMT does not exist. Please install IANA time zone database and set TZDIR env."
+        },
+        "Arrow Feather v2 (Zstd)": {
+          "size_bytes": 1148818,
+          "enc_ms": 109.1,
+          "dec_ms": 6.79,
+          "exact": true
+        },
+        "DuckDB Native (ALP/FSST)": {
+          "error": "'_duckdb.DuckDBPyConnection' object has no attribute 'fetch_arrow_table'"
+        },
+        "Lance": {
+          "size_bytes": 1404745,
+          "enc_ms": 25.86,
+          "dec_ms": 12.48,
+          "exact": true
+        },
+        "Vortex (BtrBlocks+)": {
+          "size_bytes": 872340,
+          "enc_ms": 62.92,
+          "dec_ms": 6.35,
+          "exact": true
+        },
+        "CSV + Zstd-9": {
+          "size_bytes": 988787,
+          "enc_ms": 307.67,
+          "dec_ms": 14.77,
+          "exact": true
+        },
+        "DASR v0.8.1 (Ordered)": {
+          "size_bytes": 525222,
+          "enc_ms": 530.61,
+          "dec_ms": 11.52,
+          "exact": true
+        },
+        "DASR v0.8.1 (Unordered)": {
+          "size_bytes": 485767,
+          "enc_ms": 850.59,
+          "dec_ms": 12.71,
+          "exact": true
+        }
+      },
+      "artifacts": {
+        "Parquet v1 (Snappy)": "D:\\dasr-table\\benchmarks\\master_artifacts\\nyc_green_full.pq_v1_snappy.parquet",
+        "Parquet v1 (Zstd-9)": "D:\\dasr-table\\benchmarks\\master_artifacts\\nyc_green_full.pq_v1_zstd9.parquet",
+        "Parquet v2 (LZ4)": "D:\\dasr-table\\benchmarks\\master_artifacts\\nyc_green_full.pq_v2_lz4.parquet",
+        "Parquet v2 Tuned (Zstd-9)": "D:\\dasr-table\\benchmarks\\master_artifacts\\nyc_green_full.pq_v2_tuned_zstd9.parquet",
+        "Parquet v2 (Brotli-8)": "D:\\dasr-table\\benchmarks\\master_artifacts\\nyc_green_full.pq_v2_brotli8.parquet",
+        "Arrow Feather v2 (Zstd)": "D:\\dasr-table\\benchmarks\\master_artifacts\\nyc_green_full.zstd.feather",
+        "Lance": "D:\\dasr-table\\benchmarks\\master_artifacts\\nyc_green_full.lance",
+        "Vortex (BtrBlocks+)": "D:\\dasr-table\\benchmarks\\master_artifacts\\nyc_green_full.vortex",
+        "CSV + Zstd-9": "D:\\dasr-table\\benchmarks\\master_artifacts\\nyc_green_full.csv.zst",
+        "DASR v0.8.1 (Ordered)": "D:\\dasr-table\\benchmarks\\master_artifacts\\nyc_green_full.v81.ord.dsr",
+        "DASR v0.8.1 (Unordered)": "D:\\dasr-table\\benchmarks\\master_artifacts\\nyc_green_full.v81.unord.dsr"
+      }
+    },
+    {
+      "label": "ClickBench hits_0 (100k x 105)",
+      "stem": "clickbench_100k",
+      "rows": 100000,
+      "cols": 105,
+      "arrow_ram_bytes": 79028019,
+      "formats": {
+        "Parquet v1 (Snappy)": {
+          "size_bytes": 10570072,
+          "enc_ms": 805.83,
+          "dec_ms": 90.02,
+          "exact": true
+        },
+        "Parquet v1 (Zstd-9)": {
+          "size_bytes": 6523591,
+          "enc_ms": 1661.09,
+          "dec_ms": 86.29,
+          "exact": true
+        },
+        "Parquet v2 (LZ4)": {
+          "size_bytes": 9653018,
+          "enc_ms": 846.71,
+          "dec_ms": 81.2,
+          "exact": true
+        },
+        "Parquet v2 Tuned (Zstd-9)": {
+          "size_bytes": 6524954,
+          "enc_ms": 1635.83,
+          "dec_ms": 90.82,
+          "exact": true
+        },
+        "Parquet v2 (Brotli-8)": {
+          "size_bytes": 6303231,
+          "enc_ms": 4652.72,
+          "dec_ms": 123.35,
+          "exact": true
+        },
+        "Apache ORC (Zstd)": {
+          "error": "Unknown or unsupported Arrow type: uint16"
+        },
+        "Arrow Feather v2 (Zstd)": {
+          "size_bytes": 7916610,
+          "enc_ms": 582.62,
+          "dec_ms": 13.22,
+          "exact": true
+        },
+        "DuckDB Native (ALP/FSST)": {
+          "error": "'_duckdb.DuckDBPyConnection' object has no attribute 'fetch_arrow_table'"
+        },
+        "Lance": {
+          "size_bytes": 13751588,
+          "enc_ms": 52.17,
+          "dec_ms": 35.58,
+          "exact": true
+        },
+        "Vortex (BtrBlocks+)": {
+          "size_bytes": 7754356,
+          "enc_ms": 135.85,
+          "dec_ms": 15.44,
+          "exact": true
+        },
+        "CSV + Zstd-9": {
+          "size_bytes": 7495193,
+          "enc_ms": 247.19,
+          "dec_ms": 45.67,
+          "exact": true
+        },
+        "DASR v0.8.1 (Ordered)": {
+          "size_bytes": 9107473,
+          "enc_ms": 1138.46,
+          "dec_ms": 72.01,
+          "exact": true
+        },
+        "DASR v0.8.1 (Unordered)": {
+          "size_bytes": 9107473,
+          "enc_ms": 1616.81,
+          "dec_ms": 63.03,
+          "exact": true
+        }
+      },
+      "artifacts": {
+        "Parquet v1 (Snappy)": "D:\\dasr-table\\benchmarks\\master_artifacts\\clickbench_100k.pq_v1_snappy.parquet",
+        "Parquet v1 (Zstd-9)": "D:\\dasr-table\\benchmarks\\master_artifacts\\clickbench_100k.pq_v1_zstd9.parquet",
+        "Parquet v2 (LZ4)": "D:\\dasr-table\\benchmarks\\master_artifacts\\clickbench_100k.pq_v2_lz4.parquet",
+        "Parquet v2 Tuned (Zstd-9)": "D:\\dasr-table\\benchmarks\\master_artifacts\\clickbench_100k.pq_v2_tuned_zstd9.parquet",
+        "Parquet v2 (Brotli-8)": "D:\\dasr-table\\benchmarks\\master_artifacts\\clickbench_100k.pq_v2_brotli8.parquet",
+        "Arrow Feather v2 (Zstd)": "D:\\dasr-table\\benchmarks\\master_artifacts\\clickbench_100k.zstd.feather",
+        "Lance": "D:\\dasr-table\\benchmarks\\master_artifacts\\clickbench_100k.lance",
+        "Vortex (BtrBlocks+)": "D:\\dasr-table\\benchmarks\\master_artifacts\\clickbench_100k.vortex",
+        "CSV + Zstd-9": "D:\\dasr-table\\benchmarks\\master_artifacts\\clickbench_100k.csv.zst",
+        "DASR v0.8.1 (Ordered)": "D:\\dasr-table\\benchmarks\\master_artifacts\\clickbench_100k.v81.ord.dsr",
+        "DASR v0.8.1 (Unordered)": "D:\\dasr-table\\benchmarks\\master_artifacts\\clickbench_100k.v81.unord.dsr"
+      }
+    }
+  ],
+  "tier2_standard": [
+    {
+      "label": "S1: Financial Ticks",
+      "stem": "fin_ticks_100k",
+      "rows": 100000,
+      "cols": 8,
+      "arrow_ram_bytes": 6433337,
+      "formats": {
+        "Parquet v1 (Snappy)": {
+          "size_bytes": 1210180,
+          "enc_ms": 84.06,
+          "dec_ms": 12.95,
+          "exact": true
+        },
+        "Parquet v2 Tuned (Zstd-9)": {
+          "size_bytes": 839296,
+          "enc_ms": 136.09,
+          "dec_ms": 12.74,
+          "exact": true
+        },
+        "Apache ORC (Zstd)": {
+          "size_bytes": 751790,
+          "enc_ms": 75.53,
+          "dec_ms": 17.5,
+          "exact": true
+        },
+        "DuckDB Native (ALP/FSST)": {
+          "error": "'_duckdb.DuckDBPyConnection' object has no attribute 'fetch_arrow_table'"
+        },
+        "Lance": {
+          "size_bytes": 1179618,
+          "enc_ms": 33.0,
+          "dec_ms": 10.43,
+          "exact": true
+        },
+        "Vortex (BtrBlocks+)": {
+          "size_bytes": 904572,
+          "enc_ms": 71.28,
+          "dec_ms": 7.89,
+          "exact": true
+        },
+        "DASR v0.8.1 (Ordered)": {
+          "size_bytes": 205478,
+          "enc_ms": 114.24,
+          "dec_ms": 9.4,
+          "exact": true
+        },
+        "DASR v0.8.1 (Unordered)": {
+          "size_bytes": 205478,
+          "enc_ms": 168.8,
+          "dec_ms": 8.9,
+          "exact": true
+        }
+      },
+      "artifacts": {
+        "Parquet v1 (Snappy)": "D:\\dasr-table\\benchmarks\\master_artifacts\\fin_ticks_100k.pq_v1_snappy.parquet",
+        "Parquet v2 Tuned (Zstd-9)": "D:\\dasr-table\\benchmarks\\master_artifacts\\fin_ticks_100k.pq_v2_tuned_zstd9.parquet",
+        "Apache ORC (Zstd)": "D:\\dasr-table\\benchmarks\\master_artifacts\\fin_ticks_100k.zstd.orc",
+        "Lance": "D:\\dasr-table\\benchmarks\\master_artifacts\\fin_ticks_100k.lance",
+        "Vortex (BtrBlocks+)": "D:\\dasr-table\\benchmarks\\master_artifacts\\fin_ticks_100k.vortex",
+        "DASR v0.8.1 (Ordered)": "D:\\dasr-table\\benchmarks\\master_artifacts\\fin_ticks_100k.v81.ord.dsr",
+        "DASR v0.8.1 (Unordered)": "D:\\dasr-table\\benchmarks\\master_artifacts\\fin_ticks_100k.v81.unord.dsr"
+      }
+    },
+    {
+      "label": "S2: ERP Orders",
+      "stem": "erp_orders_100k",
+      "rows": 100000,
+      "cols": 7,
+      "arrow_ram_bytes": 5300000,
+      "formats": {
+        "Parquet v1 (Snappy)": {
+          "size_bytes": 1257930,
+          "enc_ms": 56.96,
+          "dec_ms": 11.7,
+          "exact": true
+        },
+        "Parquet v2 Tuned (Zstd-9)": {
+          "size_bytes": 910519,
+          "enc_ms": 119.64,
+          "dec_ms": 13.03,
+          "exact": true
+        },
+        "Apache ORC (Zstd)": {
+          "size_bytes": 859506,
+          "enc_ms": 68.73,
+          "dec_ms": 13.78,
+          "exact": true
+        },
+        "DuckDB Native (ALP/FSST)": {
+          "error": "'_duckdb.DuckDBPyConnection' object has no attribute 'fetch_arrow_table'"
+        },
+        "Lance": {
+          "size_bytes": 956113,
+          "enc_ms": 43.51,
+          "dec_ms": 4.9,
+          "exact": true
+        },
+        "Vortex (BtrBlocks+)": {
+          "size_bytes": 599560,
+          "enc_ms": 48.1,
+          "dec_ms": 3.57,
+          "exact": true
+        },
+        "DASR v0.8.1 (Ordered)": {
+          "size_bytes": 199477,
+          "enc_ms": 120.58,
+          "dec_ms": 11.12,
+          "exact": true
+        },
+        "DASR v0.8.1 (Unordered)": {
+          "size_bytes": 199477,
+          "enc_ms": 229.78,
+          "dec_ms": 14.46,
+          "exact": true
+        }
+      },
+      "artifacts": {
+        "Parquet v1 (Snappy)": "D:\\dasr-table\\benchmarks\\master_artifacts\\erp_orders_100k.pq_v1_snappy.parquet",
+        "Parquet v2 Tuned (Zstd-9)": "D:\\dasr-table\\benchmarks\\master_artifacts\\erp_orders_100k.pq_v2_tuned_zstd9.parquet",
+        "Apache ORC (Zstd)": "D:\\dasr-table\\benchmarks\\master_artifacts\\erp_orders_100k.zstd.orc",
+        "Lance": "D:\\dasr-table\\benchmarks\\master_artifacts\\erp_orders_100k.lance",
+        "Vortex (BtrBlocks+)": "D:\\dasr-table\\benchmarks\\master_artifacts\\erp_orders_100k.vortex",
+        "DASR v0.8.1 (Ordered)": "D:\\dasr-table\\benchmarks\\master_artifacts\\erp_orders_100k.v81.ord.dsr",
+        "DASR v0.8.1 (Unordered)": "D:\\dasr-table\\benchmarks\\master_artifacts\\erp_orders_100k.v81.unord.dsr"
+      }
+    },
+    {
+      "label": "S3: IoT Telemetry",
+      "stem": "iot_telemetry_100k",
+      "rows": 100000,
+      "cols": 6,
+      "arrow_ram_bytes": 4900000,
+      "formats": {
+        "Parquet v1 (Snappy)": {
+          "size_bytes": 926590,
+          "enc_ms": 53.29,
+          "dec_ms": 10.41,
+          "exact": true
+        },
+        "Parquet v2 Tuned (Zstd-9)": {
+          "size_bytes": 575654,
+          "enc_ms": 118.61,
+          "dec_ms": 12.69,
+          "exact": true
+        },
+        "Apache ORC (Zstd)": {
+          "size_bytes": 261407,
+          "enc_ms": 49.61,
+          "dec_ms": 13.13,
+          "exact": true
+        },
+        "DuckDB Native (ALP/FSST)": {
+          "error": "'_duckdb.DuckDBPyConnection' object has no attribute 'fetch_arrow_table'"
+        },
+        "Lance": {
+          "size_bytes": 695490,
+          "enc_ms": 40.09,
+          "dec_ms": 7.29,
+          "exact": true
+        },
+        "Vortex (BtrBlocks+)": {
+          "size_bytes": 647804,
+          "enc_ms": 61.72,
+          "dec_ms": 4.29,
+          "exact": true
+        },
+        "DASR v0.8.1 (Ordered)": {
+          "size_bytes": 84351,
+          "enc_ms": 52.0,
+          "dec_ms": 7.0,
+          "exact": true
+        },
+        "DASR v0.8.1 (Unordered)": {
+          "size_bytes": 84351,
+          "enc_ms": 127.34,
+          "dec_ms": 7.55,
+          "exact": true
+        }
+      },
+      "artifacts": {
+        "Parquet v1 (Snappy)": "D:\\dasr-table\\benchmarks\\master_artifacts\\iot_telemetry_100k.pq_v1_snappy.parquet",
+        "Parquet v2 Tuned (Zstd-9)": "D:\\dasr-table\\benchmarks\\master_artifacts\\iot_telemetry_100k.pq_v2_tuned_zstd9.parquet",
+        "Apache ORC (Zstd)": "D:\\dasr-table\\benchmarks\\master_artifacts\\iot_telemetry_100k.zstd.orc",
+        "Lance": "D:\\dasr-table\\benchmarks\\master_artifacts\\iot_telemetry_100k.lance",
+        "Vortex (BtrBlocks+)": "D:\\dasr-table\\benchmarks\\master_artifacts\\iot_telemetry_100k.vortex",
+        "DASR v0.8.1 (Ordered)": "D:\\dasr-table\\benchmarks\\master_artifacts\\iot_telemetry_100k.v81.ord.dsr",
+        "DASR v0.8.1 (Unordered)": "D:\\dasr-table\\benchmarks\\master_artifacts\\iot_telemetry_100k.v81.unord.dsr"
+      }
+    },
+    {
+      "label": "S4: Unsorted Events",
+      "stem": "unsorted_events_100k",
+      "rows": 100000,
+      "cols": 7,
+      "arrow_ram_bytes": 5100000,
+      "formats": {
+        "Parquet v1 (Snappy)": {
+          "size_bytes": 975229,
+          "enc_ms": 61.14,
+          "dec_ms": 12.91,
+          "exact": true
+        },
+        "Parquet v2 Tuned (Zstd-9)": {
+          "size_bytes": 752728,
+          "enc_ms": 129.95,
+          "dec_ms": 14.34,
+          "exact": true
+        },
+        "Apache ORC (Zstd)": {
+          "size_bytes": 656434,
+          "enc_ms": 72.2,
+          "dec_ms": 16.95,
+          "exact": true
+        },
+        "DuckDB Native (ALP/FSST)": {
+          "error": "'_duckdb.DuckDBPyConnection' object has no attribute 'fetch_arrow_table'"
+        },
+        "Lance": {
+          "size_bytes": 695368,
+          "enc_ms": 39.3,
+          "dec_ms": 1.95,
+          "exact": true
+        },
+        "Vortex (BtrBlocks+)": {
+          "size_bytes": 568024,
+          "enc_ms": 35.85,
+          "dec_ms": 5.19,
+          "exact": true
+        },
+        "DASR v0.8.1 (Ordered)": {
+          "size_bytes": 406713,
+          "enc_ms": 80.42,
+          "dec_ms": 12.89,
+          "exact": true
+        },
+        "DASR v0.8.1 (Unordered)": {
+          "size_bytes": 202480,
+          "enc_ms": 178.3,
+          "dec_ms": 13.55,
+          "exact": true
+        }
+      },
+      "artifacts": {
+        "Parquet v1 (Snappy)": "D:\\dasr-table\\benchmarks\\master_artifacts\\unsorted_events_100k.pq_v1_snappy.parquet",
+        "Parquet v2 Tuned (Zstd-9)": "D:\\dasr-table\\benchmarks\\master_artifacts\\unsorted_events_100k.pq_v2_tuned_zstd9.parquet",
+        "Apache ORC (Zstd)": "D:\\dasr-table\\benchmarks\\master_artifacts\\unsorted_events_100k.zstd.orc",
+        "Lance": "D:\\dasr-table\\benchmarks\\master_artifacts\\unsorted_events_100k.lance",
+        "Vortex (BtrBlocks+)": "D:\\dasr-table\\benchmarks\\master_artifacts\\unsorted_events_100k.vortex",
+        "DASR v0.8.1 (Ordered)": "D:\\dasr-table\\benchmarks\\master_artifacts\\unsorted_events_100k.v81.ord.dsr",
+        "DASR v0.8.1 (Unordered)": "D:\\dasr-table\\benchmarks\\master_artifacts\\unsorted_events_100k.v81.unord.dsr"
+      }
+    },
+    {
+      "label": "S5: Noisy Adversarial",
+      "stem": "noisy_adversarial_100k",
+      "rows": 100000,
+      "cols": 5,
+      "arrow_ram_bytes": 3837493,
+      "formats": {
+        "Parquet v1 (Snappy)": {
+          "size_bytes": 1647777,
+          "enc_ms": 89.27,
+          "dec_ms": 11.16,
+          "exact": true
+        },
+        "Parquet v2 Tuned (Zstd-9)": {
+          "size_bytes": 1120953,
+          "enc_ms": 187.67,
+          "dec_ms": 11.24,
+          "exact": true
+        },
+        "Apache ORC (Zstd)": {
+          "size_bytes": 709659,
+          "enc_ms": 46.99,
+          "dec_ms": 10.13,
+          "exact": true
+        },
+        "DuckDB Native (ALP/FSST)": {
+          "error": "'_duckdb.DuckDBPyConnection' object has no attribute 'fetch_arrow_table'"
+        },
+        "Lance": {
+          "size_bytes": 2060943,
+          "enc_ms": 21.9,
+          "dec_ms": 4.4,
+          "exact": true
+        },
+        "Vortex (BtrBlocks+)": {
+          "size_bytes": 609056,
+          "enc_ms": 38.68,
+          "dec_ms": 3.02,
+          "exact": true
+        },
+        "DASR v0.8.1 (Ordered)": {
+          "size_bytes": 525089,
+          "enc_ms": 63.11,
+          "dec_ms": 7.85,
+          "exact": true
+        },
+        "DASR v0.8.1 (Unordered)": {
+          "size_bytes": 525089,
+          "enc_ms": 120.01,
+          "dec_ms": 6.4,
+          "exact": true
+        }
+      },
+      "artifacts": {
+        "Parquet v1 (Snappy)": "D:\\dasr-table\\benchmarks\\master_artifacts\\noisy_adversarial_100k.pq_v1_snappy.parquet",
+        "Parquet v2 Tuned (Zstd-9)": "D:\\dasr-table\\benchmarks\\master_artifacts\\noisy_adversarial_100k.pq_v2_tuned_zstd9.parquet",
+        "Apache ORC (Zstd)": "D:\\dasr-table\\benchmarks\\master_artifacts\\noisy_adversarial_100k.zstd.orc",
+        "Lance": "D:\\dasr-table\\benchmarks\\master_artifacts\\noisy_adversarial_100k.lance",
+        "Vortex (BtrBlocks+)": "D:\\dasr-table\\benchmarks\\master_artifacts\\noisy_adversarial_100k.vortex",
+        "DASR v0.8.1 (Ordered)": "D:\\dasr-table\\benchmarks\\master_artifacts\\noisy_adversarial_100k.v81.ord.dsr",
+        "DASR v0.8.1 (Unordered)": "D:\\dasr-table\\benchmarks\\master_artifacts\\noisy_adversarial_100k.v81.unord.dsr"
+      }
+    },
+    {
+      "label": "S6: Mixed Float64+Nulls",
+      "stem": "mixed_float_nulls_100k",
+      "rows": 100000,
+      "cols": 7,
+      "arrow_ram_bytes": 5612500,
+      "formats": {
+        "Parquet v1 (Snappy)": {
+          "size_bytes": 1876282,
+          "enc_ms": 68.81,
+          "dec_ms": 10.09,
+          "exact": true
+        },
+        "Parquet v2 Tuned (Zstd-9)": {
+          "size_bytes": 1508466,
+          "enc_ms": 135.58,
+          "dec_ms": 6.24,
+          "exact": true
+        },
+        "Apache ORC (Zstd)": {
+          "size_bytes": 1069936,
+          "enc_ms": 31.8,
+          "dec_ms": 16.23,
+          "exact": true
+        },
+        "DuckDB Native (ALP/FSST)": {
+          "error": "'_duckdb.DuckDBPyConnection' object has no attribute 'fetch_arrow_table'"
+        },
+        "Lance": {
+          "size_bytes": 1528902,
+          "enc_ms": 35.49,
+          "dec_ms": 8.29,
+          "exact": true
+        },
+        "Vortex (BtrBlocks+)": {
+          "size_bytes": 1151292,
+          "enc_ms": 68.43,
+          "dec_ms": 4.45,
+          "exact": true
+        },
+        "DASR v0.8.1 (Ordered)": {
+          "size_bytes": 609901,
+          "enc_ms": 77.33,
+          "dec_ms": 8.23,
+          "exact": true
+        },
+        "DASR v0.8.1 (Unordered)": {
+          "size_bytes": 609901,
+          "enc_ms": 127.41,
+          "dec_ms": 9.65,
+          "exact": true
+        }
+      },
+      "artifacts": {
+        "Parquet v1 (Snappy)": "D:\\dasr-table\\benchmarks\\master_artifacts\\mixed_float_nulls_100k.pq_v1_snappy.parquet",
+        "Parquet v2 Tuned (Zstd-9)": "D:\\dasr-table\\benchmarks\\master_artifacts\\mixed_float_nulls_100k.pq_v2_tuned_zstd9.parquet",
+        "Apache ORC (Zstd)": "D:\\dasr-table\\benchmarks\\master_artifacts\\mixed_float_nulls_100k.zstd.orc",
+        "Lance": "D:\\dasr-table\\benchmarks\\master_artifacts\\mixed_float_nulls_100k.lance",
+        "Vortex (BtrBlocks+)": "D:\\dasr-table\\benchmarks\\master_artifacts\\mixed_float_nulls_100k.vortex",
+        "DASR v0.8.1 (Ordered)": "D:\\dasr-table\\benchmarks\\master_artifacts\\mixed_float_nulls_100k.v81.ord.dsr",
+        "DASR v0.8.1 (Unordered)": "D:\\dasr-table\\benchmarks\\master_artifacts\\mixed_float_nulls_100k.v81.unord.dsr"
+      }
+    },
+    {
+      "label": "S7: High-Card Web Logs",
+      "stem": "highcard_weblogs_100k",
+      "rows": 100000,
+      "cols": 5,
+      "arrow_ram_bytes": 11220000,
+      "formats": {
+        "Parquet v1 (Snappy)": {
+          "size_bytes": 2289233,
+          "enc_ms": 74.7,
+          "dec_ms": 19.59,
+          "exact": true
+        },
+        "Parquet v2 Tuned (Zstd-9)": {
+          "size_bytes": 1024924,
+          "enc_ms": 325.59,
+          "dec_ms": 20.57,
+          "exact": true
+        },
+        "Apache ORC (Zstd)": {
+          "size_bytes": 770300,
+          "enc_ms": 145.94,
+          "dec_ms": 24.32,
+          "exact": true
+        },
+        "DuckDB Native (ALP/FSST)": {
+          "error": "'_duckdb.DuckDBPyConnection' object has no attribute 'fetch_arrow_table'"
+        },
+        "Lance": {
+          "size_bytes": 3819915,
+          "enc_ms": 59.59,
+          "dec_ms": 23.96,
+          "exact": true
+        },
+        "Vortex (BtrBlocks+)": {
+          "size_bytes": 2455412,
+          "enc_ms": 122.13,
+          "dec_ms": 8.5,
+          "exact": true
+        },
+        "DASR v0.8.1 (Ordered)": {
+          "size_bytes": 238639,
+          "enc_ms": 232.26,
+          "dec_ms": 18.69,
+          "exact": true
+        },
+        "DASR v0.8.1 (Unordered)": {
+          "size_bytes": 238639,
+          "enc_ms": 373.21,
+          "dec_ms": 13.51,
+          "exact": true
+        }
+      },
+      "artifacts": {
+        "Parquet v1 (Snappy)": "D:\\dasr-table\\benchmarks\\master_artifacts\\highcard_weblogs_100k.pq_v1_snappy.parquet",
+        "Parquet v2 Tuned (Zstd-9)": "D:\\dasr-table\\benchmarks\\master_artifacts\\highcard_weblogs_100k.pq_v2_tuned_zstd9.parquet",
+        "Apache ORC (Zstd)": "D:\\dasr-table\\benchmarks\\master_artifacts\\highcard_weblogs_100k.zstd.orc",
+        "Lance": "D:\\dasr-table\\benchmarks\\master_artifacts\\highcard_weblogs_100k.lance",
+        "Vortex (BtrBlocks+)": "D:\\dasr-table\\benchmarks\\master_artifacts\\highcard_weblogs_100k.vortex",
+        "DASR v0.8.1 (Ordered)": "D:\\dasr-table\\benchmarks\\master_artifacts\\highcard_weblogs_100k.v81.ord.dsr",
+        "DASR v0.8.1 (Unordered)": "D:\\dasr-table\\benchmarks\\master_artifacts\\highcard_weblogs_100k.v81.unord.dsr"
+      }
+    }
+  ],
+  "tier3_hostile": [
+    {
+      "label": "H1: Outliers + Zipf5k + Regime",
+      "stem": "h1_outliers",
+      "rows": 100000,
+      "cols": 3,
+      "arrow_ram_bytes": 2400000,
+      "formats": {
+        "Parquet v1 (Snappy)": {
+          "size_bytes": 536466,
+          "enc_ms": 15.75,
+          "dec_ms": 3.62,
+          "exact": true
+        },
+        "Parquet v2 Tuned (Zstd-9)": {
+          "size_bytes": 440381,
+          "enc_ms": 50.04,
+          "dec_ms": 5.74,
+          "exact": true
+        },
+        "Apache ORC (Zstd)": {
+          "size_bytes": 357377,
+          "enc_ms": 24.88,
+          "dec_ms": 1.8,
+          "exact": true
+        },
+        "DuckDB Native (ALP/FSST)": {
+          "error": "'_duckdb.DuckDBPyConnection' object has no attribute 'fetch_arrow_table'"
+        },
+        "Lance": {
+          "size_bytes": 480111,
+          "enc_ms": 31.78,
+          "dec_ms": 5.37,
+          "exact": true
+        },
+        "Vortex (BtrBlocks+)": {
+          "size_bytes": 469220,
+          "enc_ms": 17.73,
+          "dec_ms": 1.32,
+          "exact": true
+        },
+        "DASR v0.8.1 (Ordered)": {
+          "size_bytes": 337783,
+          "enc_ms": 35.84,
+          "dec_ms": 5.16,
+          "exact": true
+        },
+        "DASR v0.8.1 (Unordered)": {
+          "size_bytes": 200432,
+          "enc_ms": 92.78,
+          "dec_ms": 5.59,
+          "exact": true
+        }
+      },
+      "artifacts": {
+        "Parquet v1 (Snappy)": "D:\\dasr-table\\benchmarks\\master_artifacts\\h1_outliers.pq_v1_snappy.parquet",
+        "Parquet v2 Tuned (Zstd-9)": "D:\\dasr-table\\benchmarks\\master_artifacts\\h1_outliers.pq_v2_tuned_zstd9.parquet",
+        "Apache ORC (Zstd)": "D:\\dasr-table\\benchmarks\\master_artifacts\\h1_outliers.zstd.orc",
+        "Lance": "D:\\dasr-table\\benchmarks\\master_artifacts\\h1_outliers.lance",
+        "Vortex (BtrBlocks+)": "D:\\dasr-table\\benchmarks\\master_artifacts\\h1_outliers.vortex",
+        "DASR v0.8.1 (Ordered)": "D:\\dasr-table\\benchmarks\\master_artifacts\\h1_outliers.v81.ord.dsr",
+        "DASR v0.8.1 (Unordered)": "D:\\dasr-table\\benchmarks\\master_artifacts\\h1_outliers.v81.unord.dsr"
+      }
+    },
+    {
+      "label": "H2: JSON + UserAgent + UUIDv4",
+      "stem": "h2_json_ua",
+      "rows": 100000,
+      "cols": 3,
+      "arrow_ram_bytes": 17526562,
+      "formats": {
+        "Parquet v1 (Snappy)": {
+          "size_bytes": 5290926,
+          "enc_ms": 95.15,
+          "dec_ms": 24.83,
+          "exact": true
+        },
+        "Parquet v2 Tuned (Zstd-9)": {
+          "size_bytes": 3043568,
+          "enc_ms": 473.09,
+          "dec_ms": 25.85,
+          "exact": true
+        },
+        "Apache ORC (Zstd)": {
+          "size_bytes": 3178943,
+          "enc_ms": 87.91,
+          "dec_ms": 39.76,
+          "exact": true
+        },
+        "DuckDB Native (ALP/FSST)": {
+          "error": "'_duckdb.DuckDBPyConnection' object has no attribute 'fetch_arrow_table'"
+        },
+        "Lance": {
+          "size_bytes": 5807180,
+          "enc_ms": 79.03,
+          "dec_ms": 31.87,
+          "exact": true
+        },
+        "Vortex (BtrBlocks+)": {
+          "size_bytes": 3635388,
+          "enc_ms": 155.85,
+          "dec_ms": 8.93,
+          "exact": true
+        },
+        "DASR v0.8.1 (Ordered)": {
+          "size_bytes": 2359604,
+          "enc_ms": 311.35,
+          "dec_ms": 40.93,
+          "exact": true
+        },
+        "DASR v0.8.1 (Unordered)": {
+          "size_bytes": 2359604,
+          "enc_ms": 314.56,
+          "dec_ms": 39.38,
+          "exact": true
+        }
+      },
+      "artifacts": {
+        "Parquet v1 (Snappy)": "D:\\dasr-table\\benchmarks\\master_artifacts\\h2_json_ua.pq_v1_snappy.parquet",
+        "Parquet v2 Tuned (Zstd-9)": "D:\\dasr-table\\benchmarks\\master_artifacts\\h2_json_ua.pq_v2_tuned_zstd9.parquet",
+        "Apache ORC (Zstd)": "D:\\dasr-table\\benchmarks\\master_artifacts\\h2_json_ua.zstd.orc",
+        "Lance": "D:\\dasr-table\\benchmarks\\master_artifacts\\h2_json_ua.lance",
+        "Vortex (BtrBlocks+)": "D:\\dasr-table\\benchmarks\\master_artifacts\\h2_json_ua.vortex",
+        "DASR v0.8.1 (Ordered)": "D:\\dasr-table\\benchmarks\\master_artifacts\\h2_json_ua.v81.ord.dsr",
+        "DASR v0.8.1 (Unordered)": "D:\\dasr-table\\benchmarks\\master_artifacts\\h2_json_ua.v81.unord.dsr"
+      }
+    },
+    {
+      "label": "H3: Wide 40-Col Enterprise",
+      "stem": "h3_wide40",
+      "rows": 100000,
+      "cols": 40,
+      "arrow_ram_bytes": 34800100,
+      "formats": {
+        "Parquet v1 (Snappy)": {
+          "size_bytes": 10899751,
+          "enc_ms": 370.79,
+          "dec_ms": 41.93,
+          "exact": true
+        },
+        "Parquet v2 Tuned (Zstd-9)": {
+          "size_bytes": 7892544,
+          "enc_ms": 1043.1,
+          "dec_ms": 46.18,
+          "exact": true
+        },
+        "Apache ORC (Zstd)": {
+          "size_bytes": 7537476,
+          "enc_ms": 417.26,
+          "dec_ms": 122.89,
+          "exact": true
+        },
+        "DuckDB Native (ALP/FSST)": {
+          "error": "'_duckdb.DuckDBPyConnection' object has no attribute 'fetch_arrow_table'"
+        },
+        "Lance": {
+          "size_bytes": 6582670,
+          "enc_ms": 74.21,
+          "dec_ms": 31.41,
+          "exact": true
+        },
+        "Vortex (BtrBlocks+)": {
+          "size_bytes": 6682760,
+          "enc_ms": 209.73,
+          "dec_ms": 23.12,
+          "exact": true
+        },
+        "DASR v0.8.1 (Ordered)": {
+          "size_bytes": 5102951,
+          "enc_ms": 442.15,
+          "dec_ms": 33.72,
+          "exact": true
+        },
+        "DASR v0.8.1 (Unordered)": {
+          "size_bytes": 5102951,
+          "enc_ms": 1391.18,
+          "dec_ms": 34.07,
+          "exact": true
+        }
+      },
+      "artifacts": {
+        "Parquet v1 (Snappy)": "D:\\dasr-table\\benchmarks\\master_artifacts\\h3_wide40.pq_v1_snappy.parquet",
+        "Parquet v2 Tuned (Zstd-9)": "D:\\dasr-table\\benchmarks\\master_artifacts\\h3_wide40.pq_v2_tuned_zstd9.parquet",
+        "Apache ORC (Zstd)": "D:\\dasr-table\\benchmarks\\master_artifacts\\h3_wide40.zstd.orc",
+        "Lance": "D:\\dasr-table\\benchmarks\\master_artifacts\\h3_wide40.lance",
+        "Vortex (BtrBlocks+)": "D:\\dasr-table\\benchmarks\\master_artifacts\\h3_wide40.vortex",
+        "DASR v0.8.1 (Ordered)": "D:\\dasr-table\\benchmarks\\master_artifacts\\h3_wide40.v81.ord.dsr",
+        "DASR v0.8.1 (Unordered)": "D:\\dasr-table\\benchmarks\\master_artifacts\\h3_wide40.v81.unord.dsr"
+      }
+    },
+    {
+      "label": "H4: Sci Float64 + 20% NULLs",
+      "stem": "h4_f64_null",
+      "rows": 100000,
+      "cols": 2,
+      "arrow_ram_bytes": 1625000,
+      "formats": {
+        "Parquet v1 (Snappy)": {
+          "size_bytes": 1609218,
+          "enc_ms": 46.02,
+          "dec_ms": 6.93,
+          "exact": true
+        },
+        "Parquet v2 Tuned (Zstd-9)": {
+          "size_bytes": 1532567,
+          "enc_ms": 45.99,
+          "dec_ms": 5.57,
+          "exact": true
+        },
+        "Apache ORC (Zstd)": {
+          "size_bytes": 1233638,
+          "enc_ms": 16.98,
+          "dec_ms": 4.55,
+          "exact": true
+        },
+        "DuckDB Native (ALP/FSST)": {
+          "error": "'_duckdb.DuckDBPyConnection' object has no attribute 'fetch_arrow_table'"
+        },
+        "Lance": {
+          "size_bytes": 1656198,
+          "enc_ms": 39.4,
+          "dec_ms": 3.99,
+          "exact": true
+        },
+        "Vortex (BtrBlocks+)": {
+          "size_bytes": 1439740,
+          "enc_ms": 15.14,
+          "dec_ms": 3.26,
+          "exact": true
+        },
+        "DASR v0.8.1 (Ordered)": {
+          "size_bytes": 1137656,
+          "enc_ms": 51.43,
+          "dec_ms": 14.79,
+          "exact": true
+        },
+        "DASR v0.8.1 (Unordered)": {
+          "size_bytes": 1137656,
+          "enc_ms": 65.36,
+          "dec_ms": 15.54,
+          "exact": true
+        }
+      },
+      "artifacts": {
+        "Parquet v1 (Snappy)": "D:\\dasr-table\\benchmarks\\master_artifacts\\h4_f64_null.pq_v1_snappy.parquet",
+        "Parquet v2 Tuned (Zstd-9)": "D:\\dasr-table\\benchmarks\\master_artifacts\\h4_f64_null.pq_v2_tuned_zstd9.parquet",
+        "Apache ORC (Zstd)": "D:\\dasr-table\\benchmarks\\master_artifacts\\h4_f64_null.zstd.orc",
+        "Lance": "D:\\dasr-table\\benchmarks\\master_artifacts\\h4_f64_null.lance",
+        "Vortex (BtrBlocks+)": "D:\\dasr-table\\benchmarks\\master_artifacts\\h4_f64_null.vortex",
+        "DASR v0.8.1 (Ordered)": "D:\\dasr-table\\benchmarks\\master_artifacts\\h4_f64_null.v81.ord.dsr",
+        "DASR v0.8.1 (Unordered)": "D:\\dasr-table\\benchmarks\\master_artifacts\\h4_f64_null.v81.unord.dsr"
+      }
+    },
+    {
+      "label": "H5: Cross-Type FD (Int<->Str)",
+      "stem": "h5_cross_fd",
+      "rows": 100000,
+      "cols": 6,
+      "arrow_ram_bytes": 4700000,
+      "formats": {
+        "Parquet v1 (Snappy)": {
+          "size_bytes": 586892,
+          "enc_ms": 44.9,
+          "dec_ms": 8.79,
+          "exact": true
+        },
+        "Parquet v2 Tuned (Zstd-9)": {
+          "size_bytes": 577183,
+          "enc_ms": 47.2,
+          "dec_ms": 9.63,
+          "exact": true
+        },
+        "Apache ORC (Zstd)": {
+          "size_bytes": 879075,
+          "enc_ms": 51.89,
+          "dec_ms": 13.5,
+          "exact": true
+        },
+        "DuckDB Native (ALP/FSST)": {
+          "error": "'_duckdb.DuckDBPyConnection' object has no attribute 'fetch_arrow_table'"
+        },
+        "Lance": {
+          "size_bytes": 585139,
+          "enc_ms": 37.42,
+          "dec_ms": 6.64,
+          "exact": true
+        },
+        "Vortex (BtrBlocks+)": {
+          "size_bytes": 574664,
+          "enc_ms": 49.8,
+          "dec_ms": 4.03,
+          "exact": true
+        },
+        "DASR v0.8.1 (Ordered)": {
+          "size_bytes": 248914,
+          "enc_ms": 66.64,
+          "dec_ms": 8.03,
+          "exact": true
+        },
+        "DASR v0.8.1 (Unordered)": {
+          "size_bytes": 121742,
+          "enc_ms": 241.4,
+          "dec_ms": 8.4,
+          "exact": true
+        }
+      },
+      "artifacts": {
+        "Parquet v1 (Snappy)": "D:\\dasr-table\\benchmarks\\master_artifacts\\h5_cross_fd.pq_v1_snappy.parquet",
+        "Parquet v2 Tuned (Zstd-9)": "D:\\dasr-table\\benchmarks\\master_artifacts\\h5_cross_fd.pq_v2_tuned_zstd9.parquet",
+        "Apache ORC (Zstd)": "D:\\dasr-table\\benchmarks\\master_artifacts\\h5_cross_fd.zstd.orc",
+        "Lance": "D:\\dasr-table\\benchmarks\\master_artifacts\\h5_cross_fd.lance",
+        "Vortex (BtrBlocks+)": "D:\\dasr-table\\benchmarks\\master_artifacts\\h5_cross_fd.vortex",
+        "DASR v0.8.1 (Ordered)": "D:\\dasr-table\\benchmarks\\master_artifacts\\h5_cross_fd.v81.ord.dsr",
+        "DASR v0.8.1 (Unordered)": "D:\\dasr-table\\benchmarks\\master_artifacts\\h5_cross_fd.v81.unord.dsr"
+      }
+    }
+  ],
+  "disk_queries": [
+    {
+      "query": "NYC Yellow (500k): `SELECT Airport_fee` (1/19 cols)",
+      "dasr_io": "8.39% (353 KB)",
+      "dasr_ms": 2.37,
+      "pq2_ms": 2.17,
+      "duckdb_ms": null,
+      "lance_ms": 2.45
+    },
+    {
+      "query": "NYC Yellow (500k): `SELECT total_amount` (1/19 cols)",
+      "dasr_io": "23.98% (1009 KB)",
+      "dasr_ms": 3.66,
+      "pq2_ms": 2.23,
+      "duckdb_ms": null,
+      "lance_ms": 4.1
+    },
+    {
+      "query": "NYC Yellow (500k): `WHERE pickup BETWEEN 1%` (3/19 cols)",
+      "dasr_io": "5.62% (skip 7/8)",
+      "dasr_ms": 1.21,
+      "pq2_ms": 2.01,
+      "duckdb_ms": null,
+      "lance_ms": 5.9
+    },
+    {
+      "query": "ClickBench (100k x 105): `SELECT 3/105 cols`",
+      "dasr_io": "9.63% (856 KB)",
+      "dasr_ms": 2.0,
+      "pq2_ms": 2.05,
+      "duckdb_ms": null,
+      "lance_ms": 1.84
+    },
+    {
+      "query": "ClickBench (100k x 105): `WHERE EventTime BETWEEN 5%`",
+      "dasr_io": "6.24% (skip 0/2)",
+      "dasr_ms": 1.71,
+      "pq2_ms": 2.18,
+      "duckdb_ms": null,
+      "lance_ms": 2.83
+    }
+  ],
+  "mt_scaling": [
+    {
+      "dataset": "NYC Yellow (500k x 19)",
+      "threads": 1,
+      "enc_ms": 1026.17,
+      "dec_ms": 39.65,
+      "sha16": "922e0383a3a9e8d9"
+    },
+    {
+      "dataset": "NYC Yellow (500k x 19)",
+      "threads": 2,
+      "enc_ms": 567.26,
+      "dec_ms": 26.16,
+      "sha16": "922e0383a3a9e8d9"
+    },
+    {
+      "dataset": "NYC Yellow (500k x 19)",
+      "threads": 4,
+      "enc_ms": 387.28,
+      "dec_ms": 19.45,
+      "sha16": "922e0383a3a9e8d9"
+    },
+    {
+      "dataset": "NYC Yellow (500k x 19)",
+      "threads": 16,
+      "enc_ms": 309.38,
+      "dec_ms": 15.41,
+      "sha16": "922e0383a3a9e8d9"
+    },
+    {
+      "dataset": "ClickBench (100k x 105)",
+      "threads": 1,
+      "enc_ms": 3059.01,
+      "dec_ms": 118.0,
+      "sha16": "654323b8e5ef10d9"
+    },
+    {
+      "dataset": "ClickBench (100k x 105)",
+      "threads": 2,
+      "enc_ms": 6052.11,
+      "dec_ms": 263.58,
+      "sha16": "654323b8e5ef10d9"
+    },
+    {
+      "dataset": "ClickBench (100k x 105)",
+      "threads": 4,
+      "enc_ms": 4545.5,
+      "dec_ms": 160.49,
+      "sha16": "654323b8e5ef10d9"
+    },
+    {
+      "dataset": "ClickBench (100k x 105)",
+      "threads": 16,
+      "enc_ms": 3419.91,
+      "dec_ms": 185.45,
+      "sha16": "654323b8e5ef10d9"
+    }
+  ]
+}

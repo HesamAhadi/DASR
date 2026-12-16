@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>DASR-Table: Formal Technical Paper</title>
+<style>
+@page { size: A4; margin: 14mm 14mm 16mm 14mm; }
+body { font-family: "Times New Roman", Georgia, serif; color: #111; font-size: 9.4pt; line-height: 1.38; margin: 0; }
+.titleblock { text-align: center; margin-bottom: 10pt; border-bottom: 1px solid #333; padding-bottom: 8pt; }
+.titleblock h1 { font-size: 14.5pt; line-height: 1.2; margin: 0 0 5pt; font-weight: 700; }
+.titleblock .author { font-size: 10pt; margin: 0 0 2pt; }
+.titleblock .meta { font-size: 8.6pt; color: #444; font-style: italic; }
+.abstract { background: #f7f8fa; border-left: 2.5pt solid #1a3a5c; padding: 7pt 10pt; margin: 0 0 11pt; font-size: 8.9pt; text-align: justify; }
+.abstract b { text-transform: uppercase; letter-spacing: 0.4pt; font-size: 8.4pt; color: #1a3a5c; }
+.cols { column-count: 2; column-gap: 15pt; text-align: justify; }
+h2 { font-size: 10.4pt; text-transform: uppercase; letter-spacing: 0.3pt; color: #111; border-bottom: 0.6pt solid #999; margin: 10pt 0 4pt; padding-bottom: 1.5pt; break-after: avoid; }
+h3 { font-size: 9.5pt; font-style: italic; margin: 7pt 0 3pt; break-after: avoid; }
+p { margin: 0 0 5pt; }
+ul, ol { margin: 2pt 0 6pt 14pt; padding: 0; }
+li { margin-bottom: 2.5pt; }
+.eq { display: block; text-align: center; font-family: "Cambria Math", "Times New Roman", serif; margin: 5pt 0; font-size: 9.3pt; }
+.thm { background: #fafafa; border: 0.6pt solid #bbb; padding: 5pt 7pt; margin: 6pt 0; font-size: 8.9pt; break-inside: avoid; }
+code { font-family: Consolas, "Courier New", monospace; font-size: 8.3pt; background: #f1f3f5; padding: 0.5pt 2pt; border-radius: 2pt; }
+.fullwidth { column-span: all; margin: 8pt 0; break-inside: avoid; }
+table { width: 100%; border-collapse: collapse; font-size: 8pt; margin: 4pt 0 8pt; font-family: "Segoe UI", Arial, sans-serif; }
+caption { font-family: "Times New Roman", serif; font-size: 8.6pt; font-weight: 700; text-align: left; margin-bottom: 3pt; color: #111; }
+th { border-top: 1.2pt solid #111; border-bottom: 0.8pt solid #111; padding: 3.5pt 4pt; text-align: right; background: #f4f6f9; }
+th:first-child, td:first-child { text-align: left; }
+td { border-bottom: 0.4pt solid #ddd; padding: 3pt 4pt; text-align: right; }
+tr:last-child td { border-bottom: 1.2pt solid #111; }
+.win { font-weight: 700; color: #0a5c36; }
+.refs { font-size: 8.3pt; line-height: 1.32; }
+.refs p { padding-left: 14pt; text-indent: -14pt; margin-bottom: 2.5pt; }
+</style></head><body>
+
+<div class="titleblock">
+  <h1>DASR-Table: Deterministic Adaptive Structural Representation for Lossless Columnar Storage via Bounded-Depth Cross-Column DAGs and Real-Bit MDL Selection</h1>
+  <div class="author">Hesam Ahadi</div>
+  <div class="meta">Independent Systems & Computational Mathematics Research ? December 2026 ? System Version v0.4.0 (<code>DSRT v4</code>)</div>
+</div>
+
+<div class="abstract">
+  <b>Abstract ?</b> Modern analytical storage formats such as Apache Parquet paired with general-purpose byte compressors (Zstd, Brotli) encode each column independently using low-order primitives (dictionary, RLE, delta). Consequently, they are structurally blind to algebraic dependencies across columns, decimal-liftable IEEE-754 floating-point relationships, structured high-cardinality strings, and row-order invariance in relational multisets. We present <b>DASR-Table</b> (<i>Deterministic Adaptive Structural Representation for Tabular Data</i>), a lossless, bit-exact columnar codec implemented in Rust with an Apache Arrow-compatible C-ABI (<code>dasr.dll</code>). DASR-Table models each row group as a typed object over reversible structural charts selected strictly by <i>real serialized bit length</i> under the Minimum Description Length (MDL) principle. Its core mechanisms include: (i) an order-independent, depth-bounded (? 2) cross-column dependency DAG capturing linear, bivariate linear, multiplicative, and sparse-exception functional dependencies; (ii) bit-exact IEEE-754 <code>Float64</code> decimal lifting into the algebraic DAG paired with a bijective order-preserving order-2 predictive fallback; (iii) structural token decomposition (<code>StrSplitToken</code>) and prefix-rANS coding for high-cardinality strings; (iv) MDL-governed canonical row ordering for zero-overhead multiset storage; and (v) deterministic multi-threaded row-group execution (<code>SHA-256(1T) = SHA-256(MT)</code>) with header-level Min/Max Zone Maps. Across seven 100k-row benchmarks spanning financial ticks, ERP orders, IoT telemetry, unsorted event logs, adversarial noise, mixed <code>Float64</code>/null tables, and high-cardinality web logs, DASR-Table v0.4.0 reduces storage by <b>49.9% to 85.7%</b> relative to Apache Parquet (Zstd-9), achieving <b>?72.9%</b> (3.69? smaller) on a 500k-row scale benchmark with 100% Arrow bit-exact parity.
+</div>
+
+<div class="cols">
+<h2>1. Introduction</h2>
+<p>Analytical data lakes, quantitative trading archives, ERP ledgers, and IoT telemetry pipelines store petabytes of structured tables predominantly in Apache Parquet [1] compressed with Zstd or Brotli. While Parquet excels at column pruning and fast decompression, its compression model exhibits four structural blind spots:</p>
+<ol>
+  <li><b>Column Independence:</b> Columns are compressed in isolation. Exact or near-exact relational invariants?such as <i>ask = bid + spread</i>, <i>subtotal = qty ? unit_price</i>, <i>total = subtotal + discount</i>, or <i>ticker ? exchange</i>?are stored redundantly.</li>
+  <li><b>Brittle Exact Algebra vs. Real-World Noise:</b> Classical symbolic algebra breaks under a single noisy row (?1 or 0.5% exceptions). Practical storage requires <i>approximate algebraic discovery paired with exact sparse residual coding</i>.</li>
+  <li><b>IEEE-754 and High-Cardinality String Opacity:</b> Financial prices stored as binary64 floats resist byte-level LZ77 matching, while unique structured strings (URLs, ISO-8601 timestamps, trace IDs) defeat dictionary encoding.</li>
+  <li><b>Unexploited Relational Order Invariance:</b> In relational algebra, a table is a multiset of tuples, yet physical insertion order is preserved even when unordered semantics permit zero-cost canonical reordering.</li>
+</ol>
+<p><b>Contributions.</b> We formalize and implement <b>DASR-Table v0.4.0</b> (<code>DSRT v4</code>): (1) a constructive mathematical framework pairing reversible structural charts with real-bit MDL selection; (2) a depth-bounded (? 2) cross-column dependency DAG with topological scheduling and per-column byte directories for <i>O</i>(1) column pruning; (3) bit-exact <code>Float64</code> decimal lifting, bijective order-2 float prediction, and <code>StrSplitToken</code> string decomposition; and (4) a deterministic multi-threaded Rust engine, Zone-Map predicate pushdown, and an Arrow-compatible C-ABI evaluated against Parquet Zstd-9 and Brotli-8.</p>
+
+<h2>2. Formal Mathematical Model</h2>
+<h3>2.1 Typed Tabular Space and Null Canonicalization</h3>
+<p>A finite table with <i>n</i> rows and <i>m</i> columns is defined as a typed relational object:</p>
+<span class="eq"><i>X</i> = (<i>n</i>, {(name<sub><i>j</i></sub>, ?<sub><i>j</i></sub>, <i>v</i><sub><i>j</i></sub>, ?<sub><i>j</i></sub>)}<sub><i>j</i>=0..<i>m</i>?1</sub>) ? ??,</span>
+<p>where ?<sub><i>j</i></sub> ? {<code>Int64</code>, <code>Str</code>, <code>Float64</code>}, <i>v</i><sub><i>j</i></sub> is a length-<i>n</i> vector (with <code>Float64</code> stored strictly as 64-bit IEEE-754 patterns in {0,1}<sup>64</sup> for exact bit identity including ?0.0), and ?<sub><i>j</i></sub> ? {0,1}<sup><i>n</i></sup> is an optional null mask (?<sub><i>j</i></sub> = ? when non-null, incurring 0 bytes). Whenever ?<sub><i>j</i></sub>[<i>i</i>] = 1, <i>v</i><sub><i>j</i></sub>[<i>i</i>] is canonicalized to 0 or ?.</p>
+<p>Two exactness contracts are supported: <b>Ordered Semantics</b> (?<sub>ord</sub>), requiring row-by-row identity, and <b>Order-Agnostic Semantics</b> (?<sub>set</sub>), requiring ?? ? <i>S</i><sub><i>n</i></sub> such that <i>X</i>? = ?(<i>X</i>).</p>
+
+<h3>2.2 Constructive Injectivity & Real-Bit MDL</h3>
+<p>Rather than runtime fiber enumeration over arbitrary non-injective maps (which is #P-hard in general), DASR enforces <i>injectivity by construction</i>: every chart encoder <i>E</i><sub><i>c</i></sub> emits a self-delimiting triple (<i>F</i><sub><i>c</i></sub>, <i>Q</i><sub><i>c</i></sub>, <i>R</i><sub><i>c</i></sub>) of structural parameters, analytical disambiguation, and exact residual paired with a total deterministic decoder <i>D</i><sub><i>c</i></sub>.</p>
+<div class="thm"><b>Proposition 1 (Constructive Bit-Exactness).</b> For every row group <i>X</i><sub><i>g</i></sub> ? ?? and any acyclic chart assignment ?<sub><i>g</i></sub> guarded by checked arithmetic and IEEE-754 bit checks, <i>D</i>(<i>E</i>(<i>X</i><sub><i>g</i></sub>; ?<sub><i>g</i></sub>)) = <i>X</i><sub><i>g</i></sub> under ?<sub>ord</sub> (or ?<sub>set</sub> in unordered mode).</div>
+<p>Following Rissanen [2] and Gr?nwald [3], DASR selects charts strictly by <i>exact serialized byte length</i> <i>L</i><sub>real</sub>(?):</p>
+<span class="eq"><i>c</i><sub><i>j</i></sub><sup>*</sup> = argmin<sub><i>c</i>??(?<sub><i>j</i></sub>)</sub> [ <i>L</i><sub>hdr</sub>(<i>c</i>) + <i>L</i><sub>real</sub>(?<sub><i>c</i></sub>) + <i>L</i><sub>real</sub>(<i>R</i><sub><i>c</i></sub>) + <i>L</i><sub>real</sub>(?<sub><i>j</i></sub>) ],</span>
+<p>with deterministic tie-breaking by chart ID and column index. Under ?<sub>set</sub>, a candidate row permutation ?<sub><i>k</i></sub> is accepted over the identity permutation iff on a bounded probe slice <i>P</i> (|<i>P</i>| ? 16,384), <i>L</i><sub>real</sub>(?<sub><i>k</i></sub>(<i>P</i>)) < 0.98 ? <i>L</i><sub>real</sub>(<i>P</i>), ensuring zero degradation on ordered time series.</p>
+
+<h2>3. Structural Charts & Algebraic Discovery</h2>
+<h3>3.1 Composable Entropy Backends</h3>
+<p>Every integer residual stream <i>r</i> ? ?<sup><i>n</i></sup> is encoded by <code>encode_int_stream_best</code> choosing the smallest real byte size among: (1) <code>Const</code>; (2) <code>BitPack</code> (min-offset + exact bit-width <i>w</i> ? [0,64]); (3) <code>GcdBitPack</code> (extracting <i>g</i> = gcd<sub><i>i</i></sub> |<i>r</i><sub><i>i</i></sub> ? <i>r</i><sub>0</sub>| and packing (<i>r</i><sub><i>i</i></sub> ? <i>r</i><sub>0</sub>)/<i>g</i>); (4) <code>RansTable</code> (zero-float 12-bit static rANS [4], <i>M</i> = 4096, <i>L</i> = 2<sup>16</sup>, for ? 256 unique symbols); and (5) <code>SparseMode</code> (modal value ? plus delta-coded exception positions and values when exceptions < <i>n</i>/4). Unsigned ID streams select among <code>BitPack</code>, <code>RLE</code>, <code>Periodic+Sparse</code> (periods 2..32), and 12-bit <code>FlatRans</code>.</p>
+
+<h3>3.2 Bounded-Depth Cross-Column Dependency DAG</h3>
+<p>Pass 1 encodes every column independently (<code>IntStream</code>, <code>DeltaStream</code>, <code>AffineStream</code>, <code>DictStream</code>, <code>StrPrefixRans</code>, <code>StrSplitToken</code>, <code>FloatSci</code>). Pass 2 discovers directed cross-column candidates (<i>t</i>, <i>B</i>, <i>c</i>, ?<i>L</i>) with positive real-byte gain ?<i>L</i> = |<i>b</i><sub><i>t</i></sub>| ? |<i>c</i>|:</p>
+<ul>
+  <li><b><code>CrossLinear</code>:</b> <i>y</i><sub><i>i</i></sub> = <i>a x</i><sub><i>i</i></sub> + <i>r</i><sub><i>i</i></sub> using rounded 128-row integer OLS slope and {?1, +1}.</li>
+  <li><b><code>CrossLinear2</code>:</b> <i>y</i><sub><i>i</i></sub> = <i>a x</i><sub>1,<i>i</i></sub> + <i>b x</i><sub>2,<i>i</i></sub> + <i>r</i><sub><i>i</i></sub> for (<i>a</i>,<i>b</i>) ? {(1,1),(1,?1),(?1,1)}.</li>
+  <li><b><code>CrossMul</code>:</b> <i>y</i><sub><i>i</i></sub> = <i>x</i><sub>1,<i>i</i></sub> ? <i>x</i><sub>2,<i>i</i></sub> + <i>r</i><sub><i>i</i></sub>, guarded by <i>O</i>(1) sample range pruning.</li>
+  <li><b><code>CrossLookupStr</code>:</b> Deterministic modal map ?: ?<sup>*</sup> ? Dict<sub><i>t</i></sub> (for ? 2048 keys) plus sparse delta-coded exception rows.</li>
+</ul>
+<p>Candidates are sorted deterministically by (?<i>L</i> ?, <i>t</i> ?) and accepted greedily iff Kahn's topological sort confirms acyclicity and max depth ? 2.</p>
+<div class="thm"><b>Proposition 2 (Bounded Fan-In).</b> With in-degree ? 2 and depth ? 2, decoding any single projected column accesses at most 1 + 2 + 4 = 7 columns regardless of table width <i>m</i>.</div>
+
+<h3>3.3 Bit-Exact <code>Float64</code> Lifting & Order-2 Prediction</h3>
+<p>For each binary64 column, DASR tests decimal scales 10<sup><i>s</i></sup> (<i>s</i> ? {0..6}): <i>k</i><sub><i>i</i></sub> = round(<i>f</i><sub><i>i</i></sub> ? 10<sup><i>s</i></sup>) is accepted iff <code>((k_i as f64)/10^s).to_bits() == bits(f_i)</code> for every non-null row. Lifted columns join the full integer algebraic DAG. Otherwise, <code>FloatSci</code> maps IEEE-754 bits via the strictly order-preserving bijection:</p>
+<span class="eq">?(<i>b</i>) = <i>b</i> if <i>b</i><sub>63</sub>=0; ? ?(<i>b</i> mod 2<sup>63</sup>) if <i>b</i><sub>63</sub>=1,</span>
+<p>and picks the best of 5 modes on a 512-row probe (raw, XOR-1, sortable delta-1/2, and IEEE-754 order-2 predictor <i>f?</i><sub><i>i</i></sub> = 2<i>f</i><sub><i>i</i>?1</sub> ? <i>f</i><sub><i>i</i>?2</sub> with ZigZag sortable residual), transposing into 8 byte planes encoded via <code>u32</code> MDL streams.</p>
+
+<h3>3.4 High-Cardinality Strings</h3>
+<p><code>StrPrefixRans</code> codes LCP lengths, suffix lengths, and 256-symbol 12-bit rANS suffix bytes. <code>StrSplitToken</code> detects a dominant delimiter in {<code>/</code>,<code>-</code>,<code>:</code>,<code>@</code>,<code>.</code>,<code>_</code>,space} covering ? 90% of rows (routing outliers to a sparse exception stream) and encodes each token sub-column independently as <code>ConstStr</code>, <code>DictStream</code>, <code>StrPrefixRans</code>, or <code>ExactInt</code> (preserving exact fixed zero-padding).</p>
+
+<h2>4. Systems Architecture & Deterministic MT</h2>
+<p><b><code>DSRT v4</code> Container:</b> Stores a typed schema header, per-row-group Min/Max Zone Maps (skipping disjoint groups in <i>O</i>(1) during predicate pushdown), and independent 65,536-row groups protected by <code>CRC-32C</code>. Each group starts with a topological Column Directory enabling <i>O</i>(1) skipping of unneeded columns during projection.</p>
+<p><b>Deterministic Parallelism & C-ABI:</b> Row groups encode/decode concurrently via <code>std::thread::scope</code> with atomic work stealing and deterministic index-ordered reassembly, guaranteeing bit-identical <code>SHA-256(1T) = SHA-256(MT)</code>. The <code>dasr-ffi</code> crate (<code>dasr.dll</code>, <code>include/dasr.h</code>, ABI v1) bridges directly to Apache Arrow buffers (<code>i64</code>/<code>f64</code>, <code>i32</code> offsets, LSB-first validity bitmaps) with zero CSV overhead.</p>
+
+<div class="fullwidth">
+<table>
+<caption>Table 1: Compression size (KB) and direct PyArrow/<code>dasr.dll</code> MT throughput (ms) across seven 100k-row datasets (DASR-Table v0.4.0 vs. Apache Parquet Zstd-9 & Brotli-8). All ordered outputs verified bit-exact via <code>pa.Table.equals()</code>.</caption>
+<thead><tr><th>Dataset (100k rows)</th><th>Raw CSV</th><th>PQ Zstd-9</th><th>PQ Brotli</th><th>DASR (Ord)</th><th>DASR (Unord)</th><th>Best vs PQ-Z</th><th>DLL Enc/Dec</th><th>PQ Enc/Dec</th></tr></thead>
+<tbody>
+<tr><td>Financial Ticks</td><td>4986.6</td><td>826.3</td><td>785.1</td><td class="win">200.5</td><td class="win">200.5</td><td class="win">?75.7%</td><td>111.6 / 16.3</td><td>51.3 / 59.2</td></tr>
+<tr><td>ERP Orders</td><td>3420.4</td><td>868.5</td><td>844.4</td><td class="win">197.9</td><td class="win">197.9</td><td class="win">?77.2%</td><td>113.2 / 15.7</td><td>41.5 / 15.7</td></tr>
+<tr><td>IoT Telemetry</td><td>3613.3</td><td>575.1</td><td>547.0</td><td class="win">82.2</td><td class="win">82.2</td><td class="win">?85.7%</td><td>73.3 / 14.3</td><td>42.9 / 11.5</td></tr>
+<tr><td>Unsorted Events</td><td>3205.4</td><td>740.6</td><td>736.4</td><td>397.0</td><td class="win">197.6</td><td class="win">?73.3%</td><td>120.2 / 20.0</td><td>47.1 / 13.5</td></tr>
+<tr><td>Noisy Adversarial</td><td>2505.1</td><td>1023.9</td><td>1007.6</td><td class="win">512.8</td><td class="win">512.8</td><td class="win">?49.9%</td><td>41.7 / 10.3</td><td>52.3 / 14.0</td></tr>
+<tr><td>Mixed Float64 + Nulls</td><td>5048.6</td><td>1487.2</td><td>1284.4</td><td class="win">593.5</td><td class="win">593.5</td><td class="win">?60.1%</td><td>75.0 / 13.8</td><td>48.1 / 16.0</td></tr>
+<tr><td>High-Card Web Logs</td><td>9224.0</td><td>831.7</td><td>828.1</td><td class="win">362.2</td><td class="win">362.2</td><td class="win">?56.5%</td><td>186.5 / 83.9</td><td>107.6 / 16.7</td></tr>
+</tbody></table>
+</div>
+
+<h2>5. Experimental Evaluation</h2>
+<h3>5.1 Compression Ratio & Discovered DAGs</h3>
+<p>Evaluated on a Windows x86_64 workstation (Rust release, Python 3.12, <code>pyarrow</code> Parquet Zstd-9 / Brotli-8, row-group size 65,536), DASR-Table v0.4.0 beats both Parquet Zstd-9 and Brotli-8 on <b>7/7 datasets</b> by <b>49.9% to 85.7%</b> (2.0??7.0? smaller):</p>
+<ul>
+  <li><b>Depth-2 DAG Chains:</b> On <i>ERP Orders</i>, DASR resolves <code>qty, unit_price ? subtotal (2 B) ? total (1,184 B)</code>, reaching 197.9 KB (?77.2% vs. Parquet).</li>
+  <li><b>Float64 Lifting & Prediction:</b> On <i>Mixed Float64 + Nulls</i>, <code>ask_px</code> collapses to <b>4 bytes</b> via <code>CrossLin2</code> at scale 10<sup>?2</sup>, <code>opt_note</code> (95% null) takes 2,790 B, and <code>sci_wave</code> drops from 403.7 KB (XOR-1) to 356.6 KB via <code>f64-pred2</code>.</li>
+  <li><b>High-Cardinality Strings:</b> On <i>High-Card Web Logs</i> (9.22 MB CSV), <code>StrSplitToken</code> encodes 65k unique <code>trace_id</code> rows in <b>21 bytes</b> and REST <code>url</code> rows in <b>92 bytes</b> per row group (?56.5% vs. Parquet).</li>
+  <li><b>MDL Canonical Ordering:</b> On <i>Unsorted Events</i>, unordered mode halves size from 397.0 KB to <b>197.6 KB</b> (?73.3% vs. Parquet) with zero penalty on ordered datasets.</li>
+</ul>
+
+<h3>5.2 500k-Row Scaling, Determinism & Pruning</h3>
+<table>
+<caption>Table 2: 500k-row scale test (8 Row Groups, <code>dasr.dll</code>) and 100k-row CLI Column Pruning latency vs. Parquet Zstd-9.</caption>
+<thead><tr><th>Benchmark Metric</th><th>DASR v0.4.0</th><th>PQ Zstd-9</th></tr></thead>
+<tbody>
+<tr><td>500k File Size (Fin Ticks)</td><td class="win">1083.7 KB (?72.9%)</td><td>3999.7 KB</td></tr>
+<tr><td>Determinism (<code>1T == MT</code>)</td><td class="win"><code>9e3bf2ea0b1b5ce7</code></td><td>?</td></tr>
+<tr><td>500k Encode (<code>1T ? MT</code>)</td><td>770.5 ? 338.9 ms (2.27?)</td><td class="win">231.4 ms</td></tr>
+<tr><td>500k Decode (<code>1T ? MT</code>)</td><td>98.4 ? 59.8 ms (1.65?)</td><td class="win">22.8 ms</td></tr>
+<tr><td>Zone-Map Filter (7/8 skipped)</td><td>6.03 ms (1314 rows)</td><td class="win">3.57 ms</td></tr>
+<tr><td>100k Prune: ERP <code>total</code></td><td class="win">4.11 ms (12.1?)</td><td>49.94 ms</td></tr>
+<tr><td>100k Prune: Mix <code>ask_px</code></td><td class="win">5.59 ms (1.92?)</td><td>10.74 ms</td></tr>
+<tr><td>100k Seek: Mix Group 1</td><td>1.91 ms (34k rows)</td><td class="win">1.28 ms</td></tr>
+</tbody></table>
+<p>Parallel execution yields 2.27? encode and 1.65? decode speedups with identical <code>SHA-256</code> digests. Column pruning achieves up to <b>12.1? lower latency</b> than Parquet Zstd-9, and Zone-Map pushdown skips 7/8 row groups with exact Arrow Table equivalence.</p>
+
+<h2>6. Limitations & Threats to Validity</h2>
+<ol>
+  <li><b>Synthetic Workloads:</b> Current datasets are domain-modeled synthetic corpora; evaluation on public real-world data lakes (NYC Taxi, ClickBench, 50+ column schemas) remains future work.</li>
+  <li><b>String Allocation Bottleneck:</b> Using <code>Vec<String></code> in v0.4.0 causes per-row heap allocations and FFI flattening overhead, explaining the decode gap on <i>Web Logs</i> (83.9 vs. 16.7 ms) and 500k decode (59.8 vs. 22.8 ms). Arrow-native <code>FlatStr</code> buffers, 4-way ILP rANS, and branchless <code>u64</code> bit-packing are targeted in v0.5.</li>
+  <li><b>Single-Delimiter Tokenization:</b> <code>iso_ts</code> retains 182.9 KB under 1-level splitting, motivating 2-level recursive tokenization with common-affix stripping.</li>
+</ol>
+
+<h2>7. Conclusion</h2>
+<p>DASR-Table demonstrates that combining reversible structural charts, bounded-depth cross-column algebraic DAGs, bit-exact <code>Float64</code> lifting, and real-bit MDL selection breaks the column-independence ceiling of Apache Parquet, reducing storage by <b>49.9%?85.7%</b> across seven benchmarks with deterministic parallelism, Zone-Map pushdown, and Arrow C-ABI interoperability.</p>
+
+<h2>References</h2>
+<div class="refs">
+<p>[1] Apache Software Foundation, <i>Apache Parquet Format Specification</i>, parquet.apache.org, 2024.</p>
+<p>[2] J. Rissanen, ?Modeling by shortest data description,? <i>Automatica</i>, vol. 14, no. 5, pp. 465?471, 1978.</p>
+<p>[3] P. D. Gr?nwald, <i>The Minimum Description Length Principle</i>, MIT Press, 2007.</p>
+<p>[4] J. Duda, ?Asymmetric numeral systems,? <i>arXiv:1311.2540</i>, 2013.</p>
+<p>[5] M. Kuschewski et al., ?BtrBlocks: Efficient Columnar Compression for Data Lakes,? <i>Proc. ACM Manag. Data (SIGMOD)</i>, 2023.</p>
+<p>[6] M. P?schel and J. M. F. Moura, ?Algebraic Signal Processing Theory,? <i>arXiv:cs/0612077</i>, 2006.</p>
+</div>
+</div>
+</body></html>

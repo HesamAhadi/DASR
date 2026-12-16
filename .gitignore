@@ -1,0 +1,35 @@
+# Rust build artifacts
+/target/
+**/*.rs.bk
+
+# Heavy benchmark datasets & generated binary test artifacts (>100MB GitHub limit)
+benchmarks/real_data/
+benchmarks/data/
+benchmarks/master_artifacts/
+benchmarks/autopsy_tmp/
+*.parquet
+*.dsr
+*.orc
+*.duckdb
+*.duckdb.wal
+*.vortex
+*.feather
+*.csv
+*.zst
+*.lance/
+
+# LaTeX build intermediates (keep .tex, .pdf, and figures/)
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.toc
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.synctex.gz
+
+# Python / OS noise
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+Thumbs.db

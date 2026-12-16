@@ -1,0 +1,4 @@
+[package]
+name = "dasr-core"
+version.workspace = true
+edition.workspace = true

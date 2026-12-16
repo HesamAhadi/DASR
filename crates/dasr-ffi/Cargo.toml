@@ -1,0 +1,12 @@
+[package]
+name = "dasr-ffi"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "dasr"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+dasr-core = { path = "../dasr-core" }
+dasr-codec = { path = "../dasr-codec" }

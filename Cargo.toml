@@ -1,0 +1,14 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/dasr-core",
+    "crates/dasr-codec",
+    "crates/dasr-cli",
+    "crates/dasr-ffi",
+]
+
+[workspace.package]
+authors = ["Hesam Ahadi"]
+repository = "https://github.com/HesamAhadi/DASR"
+version = "0.9.0"
+edition = "2021"

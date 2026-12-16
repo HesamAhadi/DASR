@@ -1,0 +1,100 @@
+% Auto-generated directly from master_results_v090.json -- DO NOT EDIT BY HAND
+
+\begin{table*}[t]
+\centering
+\caption{End-to-end compression size (KB), relative change versus tuned Parquet v2 (Dict+BSS+Zstd-9), and median encode/disk-decode latency (ms) across three unmodified real-world public corpora. All formats store identical Arrow tables; DASR-Table verifies exact \texttt{schema.equals()} and \texttt{table.equals()} roundtrips.}
+\label{tab:tier1_real}
+\footnotesize
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}l rrr rrr rrr@{}}
+\toprule
+& \multicolumn{3}{c}{\textbf{NYC Yellow (500k $\times$ 19)}} & \multicolumn{3}{c}{\textbf{NYC Green (56.5k $\times$ 20)}} & \multicolumn{3}{c}{\textbf{ClickBench \texttt{hits\_0} (100k $\times$ 105)}} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+\textbf{Format / Engine} & \textbf{KB} & \textbf{$\Delta$PQ2} & \textbf{E/D ms} & \textbf{KB} & \textbf{$\Delta$PQ2} & \textbf{E/D ms} & \textbf{KB} & \textbf{$\Delta$PQ2} & \textbf{E/D ms} \\
+\midrule
+Parquet v1 (Snappy) & 10,274.4 & +26.6\% & 224/13.7 & 1,480.1 & +34.2\% & 31/2.5 & 10,322.3 & +62.0\% & 259/17.9 \\
+Parquet v1 (Zstd-9) & 8,115.7 & -0.0\% & 415/9.5 & 1,102.9 & -0.0\% & 53/2.8 & 6,370.7 & -0.0\% & 588/21.9 \\
+Parquet v2 (LZ4) & 10,090.4 & +24.3\% & 247/11.0 & 1,422.6 & +29.0\% & 30/2.5 & 9,426.8 & +47.9\% & 260/16.2 \\
+Parquet v2 Tuned (Dict+BSS+Zstd-9) & 8,117.7 & +0.0\% & 422/14.1 & 1,103.2 & +0.0\% & 55/2.5 & 6,372.0 & +0.0\% & 534/17.8 \\
+Parquet v2 (BSS+Brotli-8) & 7,973.1 & -1.8\% & 1983/14.4 & 1,052.3 & -4.6\% & 246/4.3 & 6,155.5 & -3.4\% & 1623/28.2 \\
+Apache ORC (Zstd) & 8,926.5 & +10.0\% & 251/61.5 & 1,066.3 & -3.3\% & 30/7.8 & 8,219.1 & +29.0\% & 254/75.0 \\
+Arrow Feather v2 (Zstd-9) & 9,501.4 & +17.0\% & 200/13.5 & 1,121.9 & +1.7\% & 18/1.9 & 7,731.1 & +21.3\% & 167/14.0 \\
+DuckDB 2.0.1 Native (ALP/FSST) & 13,324.0 & +64.1\% & 135/42.4 & 1,804.0 & +63.5\% & 93/23.4 & 12,556.0 & +97.0\% & 578/79.4 \\
+Lance 15.0 (pylance) & 18,316.9 & +125.6\% & 43/29.0 & 1,371.8 & +24.3\% & 15/2.5 & 13,429.3 & +110.8\% & 49/33.3 \\
+Vortex (BtrBlocks+ / ALP+FSST) & 7,137.3 & -12.1\% & 60/16.3 & 851.9 & -22.8\% & 18/2.0 & 7,572.6 & +18.8\% & 150/14.2 \\
+CSV + Zstd-9 (Byte-Stream) & 8,133.1 & +0.2\% & 285/37.5 & 965.6 & -12.5\% & 85/4.3 & 7,319.5 & +14.9\% & 211/45.0 \\
+\midrule
+\textbf{DASR-Table v0.9.0 (Ordered)} & \textbf{4,195.9} & \textbf{-48.3\%} & \textbf{380/19.4} & \textbf{477.6} & \textbf{-56.7\%} & \textbf{192/3.1} & \textbf{4,652.5} & \textbf{-27.0\%} & \textbf{1088/32.4} \\
+\textbf{DASR-Table v0.9.0 (Unordered)} & \textbf{3,470.9} & \textbf{-57.2\%} & \textbf{699/17.0} & \textbf{448.8} & \textbf{-59.3\%} & \textbf{342/3.1} & \textbf{4,652.5} & \textbf{-27.0\%} & \textbf{1558/31.9} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{Compressed size (KB) and full disk decode latency (ms) across the 7 standard analytical datasets (\textbf{S1--S7}) and 5 hostile stress benchmarks (\textbf{H1--H5}), each with 100{,}000 rows. DASR-Table v0.9.0 achieves the smallest file size on all 12 datasets.}
+\label{tab:tier23_suite}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}l rrrrrr rr r c@{}}
+\toprule
+\textbf{Dataset (100k rows)} & \textbf{PQ-Sn} & \textbf{PQ-v2} & \textbf{ORC} & \textbf{DuckDB} & \textbf{Lance} & \textbf{Vortex} & \textbf{DASR-O} & \textbf{DASR-U} & \textbf{vs PQ2} & \textbf{Dec (D/P)} \\
+\midrule
+S1: Financial Ticks & 1181.8 & 819.6 & 734.2 & 1292.0 & 1152.0 & 883.4 & \textbf{200.7} & \textbf{200.7} & \textbf{-75.5\%} & 2.0/3.2 \\
+S2: ERP Orders & 1228.4 & 889.2 & 839.4 & 1292.0 & 933.7 & 585.5 & \textbf{194.8} & \textbf{194.8} & \textbf{-78.1\%} & 1.9/3.0 \\
+S3: IoT Telemetry & 904.9 & 562.2 & 255.3 & 524.0 & 679.2 & 632.6 & \textbf{82.4} & \textbf{82.4} & \textbf{-85.3\%} & 1.9/4.7 \\
+S4: Unsorted Events & 952.4 & 735.1 & 641.0 & 1036.0 & 679.1 & 554.7 & \textbf{397.2} & \textbf{197.7} & \textbf{-73.1\%} & 2.4/4.0 \\
+S5: Noisy Adversarial & 1609.2 & 1094.7 & 693.0 & 1036.0 & 2012.6 & 594.8 & \textbf{512.8} & \textbf{512.8} & \textbf{-53.2\%} & 2.0/2.6 \\
+S6: Mixed Float64+Nulls & 1832.3 & 1473.1 & 1044.9 & 1292.0 & 1493.1 & 1124.3 & \textbf{595.6} & \textbf{595.6} & \textbf{-59.6\%} & 2.6/2.7 \\
+S7: High-Card Web Logs & 2235.6 & 1000.9 & 752.2 & 3084.0 & 3730.4 & 2397.9 & \textbf{233.0} & \textbf{233.0} & \textbf{-76.7\%} & 4.8/4.4 \\
+\midrule
+H1: Outliers + Zipf5k + Regime & 523.9 & 430.1 & 349.0 & 1036.0 & 468.9 & 458.2 & \textbf{324.3} & \textbf{195.7} & \textbf{-54.5\%} & 1.4/1.4 \\
+H2: JSON + UserAgent + UUIDv4 & 5166.9 & 2972.2 & 3104.4 & 3852.0 & 5671.1 & 3550.2 & \textbf{2047.6} & \textbf{2047.6} & \textbf{-31.1\%} & 9.3/7.2 \\
+H3: Wide 40-Col Enterprise & 10644.3 & 7707.6 & 7360.8 & 6668.0 & 6428.4 & 6526.1 & \textbf{4983.4} & \textbf{4983.4} & \textbf{-35.3\%} & 7.2/9.8 \\
+H4: Sci Float64 + 20\% NULLs & 1571.5 & 1496.6 & 1204.7 & 1804.0 & 1617.4 & 1406.0 & \textbf{1111.0} & \textbf{1111.0} & \textbf{-25.8\%} & 4.5/1.9 \\
+H5: Cross-Type FD (Int$\leftrightarrow$Str) & 573.1 & 563.7 & 858.5 & 1292.0 & 571.4 & 561.2 & \textbf{243.1} & \textbf{118.9} & \textbf{-78.9\%} & 2.0/2.2 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table}[t]
+\centering
+\caption{True disk-based partial I/O queries using \texttt{File::seek} (median of 5 runs, ms). DuckDB timings include read-only database open overhead (${\approx}16$--$18$\,ms).}
+\label{tab:disk_queries}
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabular}{@{}l r rrrr@{}}
+\toprule
+\textbf{Real-World Disk Query} & \textbf{DASR Disk I/O} & \textbf{DASR} & \textbf{PQ-v2} & \textbf{Lance} & \textbf{DuckDB*} \\
+\midrule
+NYC Yellow (500k): SELECT Airport\_fee (1/19 cols) & 8.41\% (353 KB) & \textbf{1.94} & 1.66 & 1.57 & 18.59 \\
+NYC Yellow (500k): SELECT total\_amount (1/19 cols) & 24.05\% (1009 KB) & \textbf{2.74} & 1.60 & 3.09 & 18.91 \\
+NYC Yellow (500k): WHERE pickup BETWEEN 1\% (3/19 cols) & 5.64\% (skip 7/8) & \textbf{1.34} & 2.38 & 5.86 & 18.97 \\
+ClickBench (100k x 105): SELECT 3/105 cols & 18.42\% (856 KB) & \textbf{2.04} & 2.22 & 1.59 & 19.94 \\
+ClickBench (100k x 105): WHERE EventTime BETWEEN 5\% & 3.49\% (skip 0/2) & \textbf{1.40} & 2.21 & 2.83 & 18.76 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Multi-threaded scaling and bit-exact \texttt{SHA-256} determinism from 1 to 16 worker threads on real-world corpora.}
+\label{tab:mt_scaling}
+\footnotesize
+\setlength{\tabcolsep}{5.0pt}
+\begin{tabular}{@{}l r rr rr l@{}}
+\toprule
+\textbf{Dataset} & \textbf{Threads} & \textbf{Enc (ms)} & \textbf{Speedup} & \textbf{Dec (ms)} & \textbf{Speedup} & \textbf{SHA-256 Prefix} \\
+\midrule
+NYC Yellow (500k x 19) & 1T & 1392.5 & 1.00$\times$ & 41.3 & 1.00$\times$ & \texttt{0419d51a6dcefc95} \\
+NYC Yellow (500k x 19) & 2T & 793.2 & 1.76$\times$ & 26.1 & 1.58$\times$ & \texttt{0419d51a6dcefc95} \\
+NYC Yellow (500k x 19) & 4T & 475.5 & 2.93$\times$ & 16.5 & 2.50$\times$ & \texttt{0419d51a6dcefc95} \\
+NYC Yellow (500k x 19) & 16T & 320.9 & 4.34$\times$ & 16.3 & 2.54$\times$ & \texttt{0419d51a6dcefc95} \\
+\midrule
+ClickBench (100k x 105) & 1T & 3466.8 & 1.00$\times$ & 73.2 & 1.00$\times$ & \texttt{0cae2056110b670f} \\
+ClickBench (100k x 105) & 2T & 2373.9 & 1.46$\times$ & 55.6 & 1.32$\times$ & \texttt{0cae2056110b670f} \\
+ClickBench (100k x 105) & 4T & 1468.1 & 2.36$\times$ & 39.8 & 1.84$\times$ & \texttt{0cae2056110b670f} \\
+ClickBench (100k x 105) & 16T & 1060.3 & 3.27$\times$ & 32.8 & 2.23$\times$ & \texttt{0cae2056110b670f} \\
+\bottomrule
+\end{tabular}
+\end{table}

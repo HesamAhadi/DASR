@@ -1,0 +1,389 @@
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[margin=0.9in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[labelfont=bf,font=small]{caption}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=teal!70!black,urlcolor=blue!60!black]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{definition}{Definition}
+\newtheorem{proposition}{Proposition}
+
+\newcommand{\dasr}{\textsc{DASR-Table}}
+\newcommand{\dsrt}{\texttt{DSRT~v9}}
+
+\title{\textbf{DASR-Table: Deterministic Adaptive Structural-Relational Compression for Columnar Data Lakes}}
+
+\author{
+  \textbf{Hesam Ahadi}\\
+  \url{https://github.com/HesamAhadi/DASR}
+}
+
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Modern analytical storage formats---including Apache Parquet, Apache ORC, Arrow Feather, DuckDB native storage, Lance, and Vortex (the open-source successor to BtrBlocks)---compress each column independently, discarding cross-column algebraic equations, functional dependencies, and structured string grammars present in real-world tabular data. Conversely, academic correlation-aware compressors rarely provide native Apache Arrow logical-type fidelity, true disk-based partial I/O, or bit-exact multi-threaded determinism.
+
+We present \textbf{\dasr{}~v0.9.0} (wire format \dsrt{}), a zero-dependency Rust columnar codec and C-ABI/PyArrow library that unifies Minimum Description Length (MDL) single-column chart selection with a bounded-depth ($\text{depth} \le 2$) cross-column dependency DAG inside each independent row group. \dasr{} introduces: (i)~lossless decimal lifting that bridges financial and scientific IEEE-754 floats into exact integer and cross-column relational charts; (ii)~high-cardinality frequency-ranked integer dictionaries (\texttt{IntDict}, $\le 32{,}768$ keys) and lexicographically front-coded, UTF-8-aligned compressed string dictionaries (\texttt{StrCompressedDict}) paired with unsigned \texttt{RankU32} (\texttt{BitClassRans}+RLE) ID coding; (iii)~$O(n)$ Boyer--Moore functional dependency discovery with $O(1)$ dense-LUT decoding; (iv)~full lossless preservation of 17 Apache Arrow logical types and true \texttt{File::seek} partial disk I/O with per-column CRC-32C verification; and (v)~bit-exact \texttt{SHA-256} determinism across 1 to 16 worker threads.
+
+Across an exhaustive 15-dataset benchmark against 12 formats and engines, \dasr{} achieves the smallest compressed file size on \textbf{all 15 datasets}. On unmodified real-world public corpora, \dasr{} reduces storage by \textbf{48.3\%--57.2\%} on NYC Yellow Taxi (500k$\times$19), \textbf{56.7\%--59.3\%} on NYC Green Taxi (56.5k$\times$20), and \textbf{27.0\%} on 105-column ClickBench \texttt{hits\_0} (100k$\times$105) relative to tuned Parquet~v2 (\texttt{Dict+BSS+Zstd-9})---outperforming Parquet~v2 Brotli-8 by 24.4\%--57.4\%, Vortex by 38.6\%--51.4\%, ORC by 43.4\%--58.0\%, and DuckDB~2.0.1 by 62.9\%--75.1\%. Across 12 standard and hostile stress tables, \dasr{} reduces size by \textbf{25.8\%--85.3\%}. On selective disk queries via \texttt{File::seek}, \dasr{} reads only \textbf{3.49\%--5.64\%} of file bytes and executes \textbf{1.58$\times$--1.78$\times$ faster} than tuned Parquet~v2, while scaling up to \textbf{4.34$\times$} on 16 threads with identical \texttt{SHA-256} digests. Source code and reproducibility scripts are publicly available at \url{https://github.com/HesamAhadi/DASR}.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Columnar storage formats are the foundational layer of modern data lakes, cloud warehouses, and analytical query engines. Apache Parquet~\cite{parquet} and Apache ORC~\cite{orc} achieve high compression ratios by grouping homogeneous column values together, applying lightweight encodings (dictionary, run-length, delta, or byte-stream-split), and wrapping data pages in general-purpose byte compressors such as Zstd~\cite{zstd} or Brotli. More recently, a new generation of columnar formats---including BtrBlocks~\cite{btrblocks}, its Linux Foundation successor Vortex~\cite{vortex}, DuckDB's native storage~\cite{duckdb} utilizing ALP~\cite{alp} and FSST~\cite{fsst}, and Lance~\cite{lance}---has focused on eliminating heavyweight general-purpose decompression bottlenecks in favor of cascaded, SIMD-friendly lightweight encodings.
+
+Despite a decade of innovation in per-column encoding, virtually all production columnar formats share a fundamental structural blind spot: \textbf{they encode every column as an independent random variable}. Yet production tables are relational by nature. In New York City TLC Yellow Taxi records, \texttt{total\_amount} is nearly an exact linear combination of \texttt{fare\_amount} and \texttt{tip\_amount}; \texttt{tpep\_dropoff\_datetime} tracks \texttt{tpep\_pickup\_datetime} plus a small positive trip duration; \texttt{Airport\_fee} is functionally determined by \texttt{PULocationID}; and \texttt{improvement\_surcharge} is tightly determined by \texttt{mta\_tax}. Similarly, enterprise ERP tables, financial order books, and web-analytics schemas exhibit strong multi-column linear, multiplicative, and cross-type (\texttt{Int}$\leftrightarrow$\texttt{Str}) functional dependencies. Compressing each column in isolation leaves 30\%--80\% of the joint mutual information unexploited.
+
+At the same time, real-world web-analytics corpora such as ClickBench~\cite{clickbench} (105 columns) expose a second pitfall for custom lightweight codecs: \emph{medium-to-high cardinality columns} ($2{,}000$ to $32{,}000$ distinct values per 64k row group), such as 64-bit user/URL hashes and long multi-byte UTF-8 page titles or referer URLs. Without high-cardinality frequency-ranked integer dictionaries and front-coded compressed string dictionaries, lightweight codecs fall back to raw bit-packing or full-column LZ scans, losing sharply to Parquet+Zstd and suffering severe multi-threaded allocator contention.
+
+Finally, bridging correlation-aware compression into production data lakes imposes strict systems requirements that research prototypes frequently omit:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{Bounded random-access amplification:} Arbitrary dependency chains across columns destroy column pruning; any cross-column graph must enforce a strict depth bound.
+  \item \textbf{True disk partial I/O:} Column pruning and zone-map predicate pushdown must read only the required byte ranges via \texttt{File::seek} without loading the entire file into RAM, while still verifying every partial read with CRC-32C.
+  \item \textbf{Lossless Arrow logical-type fidelity:} Production tables carry timestamps with timezones, dates, booleans, narrow signed/unsigned integers, float32, and large strings alongside arbitrary null bitmaps.
+  \item \textbf{Bit-exact multi-threaded determinism:} Re-encoding the same table on 1 thread or 16 threads must emit a byte-for-byte identical \texttt{SHA-256} artifact for reproducible pipelines and content-addressed storage.
+\end{enumerate}
+
+\paragraph{Contributions.}
+We design, implement, and rigorously evaluate \textbf{\dasr{}~v0.9.0} (\dsrt{}), making five contributions:
+\begin{itemize}[leftmargin=*,nosep]
+  \item \textbf{Unified MDL Structural-Relational Architecture (\S\ref{sec:arch}):} A per-row-group Minimum Description Length (MDL)~\cite{rissanen1978} selector combining 15+ single-column and cross-column charts inside a provably acyclic dependency DAG of depth $\le 2$, including lossless decimal float lifting, $O(n)$ Boyer--Moore cross-type functional dependencies, and optional stratified-probe multiset canonical ordering.
+  \item \textbf{High-Cardinality Compressed Dictionaries (\S\ref{sec:highcard}):} \texttt{IntDict} ($\le 32{,}768$ keys) and \texttt{StrCompressedDict} (lexicographically sorted, UTF-8 char-boundary aligned front-coding + LZ77/4-way rANS + \texttt{RankU32} with RLE), directly motivated by a column-level autopsy of ClickBench.
+  \item \textbf{Production Data-Lake Wire Format \& Systems Engine (\S\ref{sec:wire}):} Native preservation of 17 Apache Arrow logical types, per-column and whole-group Slicing-by-8 CRC-32C checksums, a true \texttt{File::seek} partial I/O reader (\texttt{DasrFileReader}), a zero-copy chunked PyArrow C-ABI bridge (\texttt{pa.foreign\_buffer}), and deterministic multi-threading with heap-safe scratch reuse.
+  \item \textbf{Exhaustive 15-Dataset $\times$ 12-Format Evaluation (\S\ref{sec:eval}):} A fully reproducible benchmark spanning NYC Yellow/Green Taxi, 105-column ClickBench, 7 domain suites, and 5 hostile stress tables against Parquet~v1/v2 (Snappy, LZ4, Zstd-9, Brotli-8), Apache ORC, Arrow Feather~v2, DuckDB~2.0.1, Lance~15.0, Vortex~0.97, and CSV+Zstd-9.
+  \item \textbf{Candid Trade-off Analysis (\S\ref{sec:discussion}):} Explicit quantification of DAG fan-in I/O overhead on derived single-column projections, wide-schema encode latency, scalar rANS full-scan CPU costs, and benchmark threats to validity.
+\end{itemize}
+
+\section{Related Work and Design Space}
+\label{sec:related}
+
+\paragraph{Standard Data-Lake Columnar Formats.}
+Apache Parquet~\cite{parquet} and Apache ORC~\cite{orc} dominate cloud data lakes. Parquet~v2 supports dictionary encoding, RLE/bit-packing hybrids, delta encoding, and \texttt{BYTE\_STREAM\_SPLIT} (BSS) for floating-point columns, followed by page-level Zstd, Snappy, LZ4, or Brotli. Arrow Feather~v2 (IPC) prioritizes zero-copy deserialization with lightweight LZ4 or Zstd frame compression. While robust and mature, all three compress each column independently.
+
+\paragraph{Next-Generation Lightweight Columnar Engines.}
+BtrBlocks~\cite{btrblocks} demonstrated that recursive, sampling-guided selection of lightweight encodings (Frame-of-Reference, RLE, Dictionary, FSST~\cite{fsst}, Pseudodecimal) can rival Parquet+Zstd while decoding at memory-bandwidth speeds. Vortex~\cite{vortex} (incubated under the Linux Foundation) extends this lineage with FastLanes~\cite{fastlanes} bit-packing and ALP~\cite{alp} lossless floating-point compression. DuckDB~\cite{duckdb} similarly integrates ALP, FSST, BitPacking, Dictionary, and Zstd inside its native transactional storage blocks. Lance~\cite{lance} targets ML and random-access lakehouse workloads with fast point lookups. In contrast to these independent-column systems, \dasr{} treats both intra-column structure \emph{and} bounded-depth inter-column relations as first-class citizens under a single MDL objective.
+
+\paragraph{Correlation-Aware and Multi-Column Compression.}
+Exploiting cross-column correlations has a rich academic history, including tuple-ordering optimizations in C-Store~\cite{cstore}, correlation-based column grouping and functional-dependency compression~\cite{corbit,deepcorr}, and learned/grammar-based relational compressors~\cite{squish}. However, many prior relational compressors rely on expensive global optimization, lack row-group zone maps and partial disk I/O, degrade on hostile non-relational columns (random UUIDs, noisy floats, multi-byte UTF-8 text), or sacrifice multi-threaded determinism. \dasr{} bridges this gap by enforcing strict per-row-group independence, $O(n)$ sample-gated relational discovery, bounded DAG depth ($\le 2$), and competitive single-column fallbacks that match or beat Zstd/Brotli even when zero correlations exist.
+
+\section{System Architecture and Formal Model (\dsrt{})}
+\label{sec:arch}
+
+\dasr{} partitions an input Arrow table $T$ of $N$ rows and $M$ columns into independent \emph{row groups} of size $R$ (default $R = 65{,}536$). Within each row group $G$, compression is formulated as a two-pass Minimum Description Length (MDL)~\cite{rissanen1978} optimization:
+\begin{equation}
+  \hat{\mathcal{M}}(G) \;=\; \arg\min_{\mathcal{M} \in \mathcal{C}_{\le 2}} \Bigl(\, L_{\text{dir}}(\mathcal{M}) \;+\; \sum_{j=0}^{M-1} L\!\left(c_j \mid \text{pa}_{\mathcal{M}}(j)\right) \,\Bigr),
+  \label{eq:mdl}
+\end{equation}
+where $\mathcal{C}_{\le 2}$ is the space of acyclic column dependency graphs with directed path length at most 2, $L_{\text{dir}}$ is the exact serialized directory overhead (chart IDs, parent indices, null flags, lengths, and 4-byte column CRCs), and $L(c_j \mid \text{pa}_{\mathcal{M}}(j))$ is the exact byte length of the serialized payload for column $c_j$ given its parent columns $\text{pa}_{\mathcal{M}}(j)$. Because every candidate is materialized or strictly upper-bounded in exact bytes before acceptance, no heuristic choice can ever inflate a column beyond its best independent encoding.
+
+\subsection{Pass 0: Lossless Decimal Lifting and Adaptive Single-Column Charts}
+\label{sec:highcard}
+
+Every column in a row group first obtains an exact independent baseline encoding (Pass~0):
+
+\paragraph{Lossless Decimal Float Lifting.}
+Financial and telemetry \texttt{Float64}/\texttt{Float32} columns (e.g., fares, prices, percentages, sensor readings) are predominantly fixed-precision decimals stored in IEEE-754 binary64. Similar in spirit to ALP~\cite{alp}, \dasr{} probes power-of-ten scales $s \in \{0,\dots,6\}$ on a fast sample and verifies bit-exact roundtrip equality $\texttt{((k as f64) / 10\textsuperscript{s}).to\_bits() == x.to\_bits()}$ across all non-null values (handling $-0.0$, subnormals, and NaNs safely). When exact lifting succeeds, the column is transparently promoted into an integer view $v \in \mathbb{Z}^n$ with scale metadata $s$ stored in 4 bits of the directory entry. Crucially, unlike standalone float codecs, \textbf{lifted floats automatically participate in the cross-column DAG}---allowing \dasr{} to discover exact equations across floating-point columns (e.g., \texttt{total\_amount = fare\_amount + tip\_amount}) and mixed integer-to-float functional dependencies (e.g., \texttt{PULocationID $\to$ Airport\_fee}). Non-decimal scientific floats fall back to \texttt{FloatSci}, which selects via MDL across byte-plane transposition, XOR-plane residuals, sorted-delta planes, and a 2nd-order predictor.
+
+\paragraph{Adaptive Integer Streams (\texttt{IntStream}, \texttt{DeltaStream}, \texttt{AffineStream}).}
+Integer views (native integers, timestamps, dates, booleans, and lifted floats) compete across raw values, 1st-order deltas, and linear affine trends ($y_i = \alpha i + \beta + r_i$), where each residual stream is encoded by \texttt{encode\_int\_stream\_best} using exact MDL across eight primitives:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{Constant \& Branchless BitPack:} Zero-byte constants and SIMD-friendly fixed-width bit-packing.
+  \item \textbf{RLE \& MiniBlock-128 BitPack:} Run-length coding for repeated runs; 128-element local-width blocks isolating sparse extreme outliers (critical for \textbf{H1} and regime shifts).
+  \item \textbf{BitClassRans \& 4-Way Flat rANS:} Encodes each integer as a zigzag bit-length class compressed with 4-way interleaved asymmetric numeral systems (rANS)~\cite{duda2014rans}, plus raw extra mantissa bits.
+  \item \textbf{\texttt{RansTableU16} ($\le 2{,}048$ keys):} Exact frequency-table rANS over sorted unique values for low-to-medium cardinality columns (e.g., \texttt{fare\_amount}, \texttt{PULocationID}).
+  \item \textbf{\texttt{GcdStream} with Outlier Separation:} Extracts the greatest common divisor $g > 1$ across non-zero differences (e.g., $g = 10^6$ for microsecond timestamps with 1-second resolution), cleanly separating rare non-multiple outliers into a sparse exception list.
+  \item \textbf{\texttt{IntDict} ($\le 32{,}768$ keys, new in v0.9.0):} Addresses medium-to-high cardinality 64-bit hashes and identifiers (such as ClickBench \texttt{UserID}, \texttt{URLHash}, and \texttt{RefererHash}) that exceed the 2,048-symbol rANS table cap. Unique keys are sorted by descending frequency and stored recursively via \texttt{IntStream}; the dense row ranks $r_i \in [0, k-1]$ are encoded via \texttt{RankU32}, which selects via MDL between \texttt{BitPackU32}, unsigned base-0 \texttt{BitClassRansU32} (eliminating sign-bit overhead on Zipfian ranks), and \texttt{RleRankU32} (crushing session-clustered web traffic).
+\end{enumerate}
+
+\paragraph{Adaptive String Charts and \texttt{StrCompressedDict}.}
+String columns compete via MDL across five structural charts:
+\begin{itemize}[leftmargin=*,nosep]
+  \item \textbf{\texttt{DictStream}:} Compact flat dictionary for low-cardinality enumerations.
+  \item \textbf{\texttt{StrPrefixRans}:} Adjacent-row longest common prefix (LCP) coding + 4-way rANS.
+  \item \textbf{\texttt{StrSplitToken}:} Recursive structural decomposition on dominant delimiters (\texttt{/}, \texttt{-}, \texttt{:}, \texttt{T}, space)---automatically splitting ISO-8601 timestamps or REST paths into independently compressed typed sub-columns (integers + low-cardinality tokens).
+  \item \textbf{\texttt{StrLzRans}:} Zstd-inspired LZ77 match finder with 4-way interleaved rANS for high-entropy unstructured text (JSON payloads, user agents).
+  \item \textbf{\texttt{StrCompressedDict} ($\le 32{,}768$ unique strings, new in v0.9.0):} Real-world web columns (\texttt{Title}, \texttt{URL}, \texttt{Referer}, \texttt{SearchPhrase}) contain $1{,}000$--$15{,}000$ distinct multi-byte UTF-8 strings repeated 5--20$\times$ per row group. \texttt{StrCompressedDict} extracts unique strings, sorts them lexicographically to maximize prefix locality, and compresses the dictionary itself via MDL between \texttt{StrPrefixRans} and \emph{UTF-8-aligned Front-Coding + LZ77/rANS}. Critically, front-coding aligns every LCP length $\ell$ backward to a valid UTF-8 character boundary:
+  \begin{equation}
+    \text{while } \ell > 0 \;\land\; \ell < |s| \;\land\; (s[\ell] \,\&\, \texttt{0xC0}) = \texttt{0x80}:\quad \ell \leftarrow \ell - 1,
+  \end{equation}
+  preventing multi-byte Cyrillic, CJK, or emoji sequences from splitting mid-codepoint. Row IDs are then compressed via MDL between direct lexicographic IDs and frequency-ranked \texttt{RankU32} (with RLE). When deduplication achieves $\ge 3\times$ reduction ($k \le n/3$), \dasr{} skips the expensive full-column \texttt{StrLzRans} scan entirely, simultaneously halving file size and cutting wide-table encode latency.
+\end{itemize}
+
+\subsection{Pass 2: Bounded-Depth Cross-Column Dependency DAG ($\text{depth} \le 2$)}
+\label{sec:dag}
+
+After Pass~0 establishes exact independent sizes $b_j$, Pass~2 discovers inter-column relationships across all integer views (including lifted floats) and string columns using $O(1)$ and $O(n)$ sample gates:
+\begin{itemize}[leftmargin=*,nosep]
+  \item \textbf{Single-Base Linear (\texttt{CrossLinear}):} $c_t = a \cdot c_b + r$ with integer slope $a \in \mathbb{Z}$ estimated from a 512-row sample and gated on strict residual bit-width reduction.
+  \item \textbf{Two-Base Linear \& Multiplicative (\texttt{CrossLinear2}, \texttt{CrossMul}):} $c_t = a \cdot c_{b_1} + b \cdot c_{b_2} + r$ for $(a,b) \in \{(1,1),(1,-1),(-1,1)\}$ and $c_t = c_{b_1} \cdot c_{b_2} + r$. Wide tables ($>10$ integer columns) score bases on an 8-row fast gate and test only the Top-$K$ ($K=4$) candidates; strict bit-width reduction gates ($\text{rbits} + 2 < \text{base\_bits}$) eliminate false positives on narrow-range columns.
+  \item \textbf{Cross-Type Functional Dependencies (\texttt{CrossFD}):} Covers all four type pairs (\texttt{Int$\to$Int}, \texttt{Str$\to$Int}, \texttt{Int$\to$Str}, \texttt{Str$\to$Str}) for low-cardinality keys ($\le 2{,}048$). Candidate keys are pre-indexed once per row group. Each pair passes two fast gates on a 512-row stride sample: (i)~a \emph{repeated-key purity gate} ($\text{repeats} \ge 16$, agreement $\ge 80\%$) using an epoch-tagged reusable scratch buffer (zero heap allocations per pair); and (ii)~a \emph{target-mode-miss improvement gate} requiring the conditional miss rate to improve by $\ge 25\%$ over predicting the target's unconditioned constant mode. Passing pairs run linear-time \textbf{Boyer--Moore majority voting} in $O(n)$ to extract the dominant mapping plus sparse delta-coded exception positions/values. Decoding uses an $O(1)$ L1-cache-resident dense lookup table whenever key span $< 16{,}384$, falling back to a lightweight \texttt{FxHashMap}.
+\end{itemize}
+
+\begin{theorem}[Bounded DAG Depth and Column-Pruning Fan-in]
+\label{thm:dag}
+Let $C = \{(t_i, B_i, g_i)\}$ be the list of MDL-improving cross-column candidates sorted by descending byte gain $g_i$ with deterministic tie-breaking on target index $t_i$. Accepting a candidate $(t, B, g)$ only if $t$ has not yet been assigned a parent, $t \notin B$, adding edges $B \to t$ introduces no cycle, and the resulting longest directed path in the DAG satisfies $\text{depth}(G) \le 2$ guarantees:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item A valid topological decode order exists in at most 3 parallel layers (depths $0$, $1$, and $2$).
+  \item Any single-column projection query requires decoding at most $1 + 2 + 2^2 = 7$ columns in the worst case (and typically 1--3 columns in practice).
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Each accepted candidate has in-degree $|B| \le 2$. Since every directed path has length at most 2, the backward transitive closure of any target vertex $t$ has height at most 2 and branching factor at most 2, yielding at most $\sum_{h=0}^{2} 2^h = 7$ vertices in total. Layer partitioning by longest-path depth $d(v) \in \{0,1,2\}$ ensures all dependencies of layer $d$ reside strictly in layers $< d$, permitting lock-free parallel decoding within each layer.
+\end{proof}
+
+\begin{theorem}[Bit-Exact Multi-Threaded Determinism]
+\label{thm:det}
+For any input table $T$, row-group size $R$, and worker thread counts $p_1, p_2 \ge 1$, \dasr{} produces identical byte streams: $\mathrm{SHA256}(\mathrm{Encode}(T, p_1)) = \mathrm{SHA256}(\mathrm{Encode}(T, p_2))$.
+\end{theorem}
+\begin{proof}
+Row groups are partitioned strictly by deterministic row index ranges $[gR, \min((g+1)R, N))$ and reassembled in index order $g = 0,\dots,G-1$. Within each row group, Pass~0 encodes columns independently into indexed slots. In Pass~2, parallel workers evaluate target columns independently into per-target candidate lists, which are concatenated strictly by target index $t_i$ and sorted with a total order key $(\text{gain desc}, t_i \text{ asc}, \text{chart\_id asc})$ prior to sequential greedy DAG resolution. Hash maps used for dictionary construction either sort keys canonically (by frequency with value tie-breaking, or lexicographically) before serialization. No floating-point non-associative reductions or race-dependent iteration orders enter the serialized stream.
+\end{proof}
+
+\subsection{Stratified-Probe Canonical Multiset Ordering (\texttt{--unordered})}
+When row order is semantically insignificant (analytical multisets, logs, fact tables), \dasr{} offers an optional \texttt{--unordered} mode. Rather than sorting blindly or sampling only the table prefix (which fails under regime shifts), \dasr{} constructs a \textbf{4-chunk stratified probe} of 8,192 rows sampled evenly across the entire table, identifies low-cardinality categorical and high-cardinality integer columns, and evaluates the exact compressed MDL byte size of candidate composite sort keys (e.g., $(\text{cat}_1, \text{int}_1)$). A canonical permutation is applied only if the probe reduces compressed size by at least 2\%.
+
+\subsection{Wire Format (\dsrt{}), Arrow Logical Types, and True \texttt{File::seek} Partial I/O}
+\label{sec:wire}
+
+Figure~\ref{fig:wire} summarizes the binary layout of a \dsrt{} file. The file header stores exact metadata for \textbf{17 Apache Arrow logical types}: \texttt{Default} (\texttt{Int64}/\texttt{Float64}/\texttt{Utf8}), \texttt{Bool}, \texttt{Int8/16/32}, \texttt{UInt8/16/32}, \texttt{Float32}, \texttt{Date32}, \texttt{Date64}, \texttt{Timestamp[s/ms/us/ns]} with arbitrary UTF-8 timezone strings (e.g., \texttt{UTC}, \texttt{America/New\_York}), and \texttt{LargeString}. Immediately following the schema, the header stores compact per-group \texttt{Min/Max} bounds and null counts (\emph{Zone Maps}) for all columns, plus each group's exact byte length.
+
+\begin{figure}[t]
+\centering
+\fbox{\parbox{0.96\textwidth}{\footnotesize\ttfamily
+\textbf{[DSRT v9 File Header]} Magic("DSRT") | Ver(9) | Flags(unordered) | TotalRows | NumCols\\
+\hspace*{1.2em}Schema[0..M-1]: (PhysTag, LogicalType[0..15], TzUTF8, ColNameUTF8)\\
+\hspace*{1.2em}GroupMeta[0..G-1]: (NumRows, GroupBytes, ZoneMaps[0..M-1]: NullCount + Min/Max)\\[4pt]
+\textbf{[Row Group g (independent, parallelizable)]}\\
+\hspace*{1.2em}Directory: NumRows | Entries[0..M-1]: (ColIdx, ChartId, Null+FloatScale, Deps[], Len, \textbf{ColCRC32C})\\
+\hspace*{1.2em}Payloads : ColBlob[0] | ColBlob[1] | ... | ColBlob[M-1] | \textbf{GroupCRC32C}
+}}
+\caption{Physical wire layout of \dsrt{}. Storing \texttt{GroupMeta} and \texttt{ZoneMaps} upfront enables $O(1)$ row-group skipping without reading payloads; per-column lengths, DAG dependencies, and \texttt{ColCRC32C} entries inside each group directory enable verified partial disk reads via \texttt{File::seek}.}
+\label{fig:wire}
+\end{figure}
+
+\paragraph{True Disk Partial I/O (\texttt{DasrFileReader}).}
+Opening a file with \texttt{DasrFileReader::open} parses only the compact header and zone maps. For predicate pushdown queries (\texttt{read\_filtered}), row groups whose zone maps provably cannot satisfy the predicate are skipped with \textbf{zero disk I/O}. For each surviving group, \texttt{read\_projected} reads only the tiny group directory, computes the backward transitive DAG closure of the requested columns (Theorem~\ref{thm:dag}), issues targeted \texttt{File::seek} calls solely for active column byte ranges, and validates each fetched column against its 4-byte Slicing-by-8 Castagnoli \texttt{ColCRC32C}.
+
+\paragraph{Zero-Copy Chunked Arrow Bridge \& Allocator Contention Control.}
+To eliminate single-threaded memory-concatenation bottlenecks across row groups (which previously accounted for $>50\%$ of full-table decode time on 500k rows), \texttt{dasr-ffi} exposes \texttt{DasrChunkedHandle}: each decoded row group is returned as an independent Arrow chunk wrapped via \texttt{pyarrow.foreign\_buffer} backed by the Rust allocation's lifetime handle, with direct zero-cast construction for \texttt{Timestamp} and \texttt{Date64} buffers. Finally, on wide schemas ($>40$ columns), nesting many intra-group worker threads inside multi-group parallelism triggers severe Windows CRT heap-lock contention; capping intra-group \texttt{col\_threads} to $\text{clamp}(\text{avail}/n_{\text{groups}}, 1, 4)$ alongside reusable epoch-tagged scratch buffers in Pass~2 eliminates allocator thrashing completely.
+
+\section{Experimental Evaluation}
+\label{sec:eval}
+
+\subsection{Experimental Setup and Reproducibility}
+\label{sec:setup}
+
+All experiments were executed via our automated, open-source runner (\texttt{run\_master\_benchmark.py}) on a 16-logical-CPU Intel x86\_64 workstation (\texttt{Intel64 Family 6 Model 186 Stepping 2}, Windows~11~26300, Python~3.12.10). Every format encodes and decodes the \emph{exact same} Apache Arrow table with row-group size $R = 65{,}536$ (ORC uses 16\,MB stripes). We compare \textbf{\dasr{}~v0.9.0} (compiled with Rust \texttt{--release}) against \textbf{11 baselines} spanning industry standards and next-generation engines:
+\begin{itemize}[leftmargin=*,nosep]
+  \item \textbf{Apache Parquet} (via \texttt{PyArrow 26.0.1}): v1 Snappy (Spark/Iceberg default), v1 Zstd-9, v2 LZ4, \textbf{v2 Tuned} (Dictionary + \texttt{BYTE\_STREAM\_SPLIT} on all float columns + Zstd-9, our primary baseline), and v2 BSS+Brotli-8.
+  \item \textbf{Apache ORC (Zstd)} and \textbf{Apache Arrow Feather~v2 (Zstd-9)} via \texttt{PyArrow 26.0.1}.
+  \item \textbf{DuckDB~2.0.1 Native Storage} (ALP, FSST, BitPacking, Dictionary, Zstd) flushed via \texttt{FORCE CHECKPOINT}.
+  \item \textbf{Vortex~0.97.0} (\texttt{vortex-data}, the Linux Foundation BtrBlocks successor with ALP+FSST+FastLanes).
+  \item \textbf{Lance~15.0.0} (\texttt{pylance}) and \textbf{CSV + Zstd-9} (\texttt{zstandard 0.26.0}, multi-threaded) as a byte-stream archive baseline.
+\end{itemize}
+Decode and query timings report the median of 3--5 runs after a warmup pass. Prior to benchmarking, we verified strict \texttt{schema.equals()} and \texttt{table.equals()} roundtrip fidelity on a 17-column synthetic schema covering all 17 supported Arrow logical types (with injected \texttt{NULL}s and \texttt{UTC}/\texttt{America/New\_York} timezones), and asserted exact roundtrip equality on every benchmarked dataset.
+
+\subsection{Tier 1: Unmodified Real-World Public Corpora}
+\label{sec:tier1}
+
+We evaluate three unmodified real-world public datasets: \textbf{NYC TLC Yellow Taxi 2024-01} (first 500{,}000 rows $\times$ 19 columns, 67.3\,MB Arrow RAM), \textbf{NYC TLC Green Taxi 2024-01} (full month, 56{,}551 rows $\times$ 20 columns, 8.1\,MB Arrow RAM), and \textbf{ClickBench \texttt{hits\_0}} (first 100{,}000 rows $\times$ 105 columns, 75.5\,MB Arrow RAM, real web analytics containing multi-byte Cyrillic UTF-8 strings and 64-bit hashes). Table~\ref{tab:tier1_real}, Figure~\ref{fig:size}(a), and Figure~\ref{fig:pareto} present the complete results.
+
+\input{tab1_tier1.tex}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_size_comparison.pdf}
+  \caption{Compression effectiveness across all 15 datasets. \textbf{(a)}~Normalized file size relative to tuned Parquet~v2 (Zstd-9) across the three real-world public corpora; \dasr{}~v0.9.0 achieves the lowest size on all three ($0.43\times$--$0.73\times$ of Parquet~v2). \textbf{(b)}~Percentage size reduction versus Parquet~v2 across the 7 standard analytical datasets (S1--S7) and 5 hostile stress tables (H1--H5), compared directly against Vortex (BtrBlocks+).}
+  \label{fig:size}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.98\textwidth]{figures/fig2_pareto_frontier.pdf}
+  \caption{2$\times$2 Pareto frontier (compressed file size vs. encode latency and full disk decode latency, log scale) on NYC Yellow Taxi (500k$\times$19) and ClickBench \texttt{hits\_0} (100k$\times$105). \dasr{}~v0.9.0 establishes a new Pareto-optimal lower bound in storage size across every configuration.}
+  \label{fig:pareto}
+\end{figure}
+
+\paragraph{NYC Yellow and Green Taxi: Relational Discovery in Action.}
+On unmodified NYC Yellow Taxi, \dasr{} (Ordered) shrinks storage from 8,117.7\,KB (Parquet~v2 Zstd-9) to \textbf{4,195.9\,KB} (\textbf{$-48.3\%$}, $16.4\times$ compression over Arrow RAM), while Unordered mode reaches \textbf{3,470.9\,KB} (\textbf{$-57.2\%$}, $19.8\times$ vs. RAM)---beating Parquet~v2 Brotli-8 by 56.5\%, Vortex by 51.4\%, ORC by 61.1\%, and DuckDB~2.0.1 by 73.9\%. Simultaneously, \dasr{} Ordered encodes \emph{faster} than Parquet~v2 Zstd-9 (380.1\,ms vs. 421.6\,ms) and $5.2\times$ faster than Brotli-8 (1,983.1\,ms), while decoding from disk in 19.4\,ms (faster than Lance, DuckDB, ORC, and CSV+Zstd). On NYC Green Taxi, \dasr{} achieves \textbf{$-56.7\%$} (Ordered) and \textbf{$-59.3\%$} (Unordered) with 3.1\,ms full decode latency.
+
+Inspecting Row Group~0 of NYC Yellow Taxi reveals why \dasr{} beats every single-column compressor on 19 out of 19 columns:
+\begin{itemize}[leftmargin=*,nosep]
+  \item \texttt{total\_amount}: compressed via \texttt{CrossLinear2} (\texttt{1*fare\_amount + 1*tip\_amount}), dropping from 110.9\,KB (Parquet~v2) to \textbf{22.0\,KB} (\textbf{$-80.2\%$}).
+  \item \texttt{tpep\_pickup\_datetime} and \texttt{tpep\_dropoff\_datetime}: \texttt{GcdStream} extracts the 1-second timestamp granularity ($-63.6\%$), and \texttt{CrossLinear} (\texttt{1*pickup}) reduces dropoff timestamps by \textbf{$-67.8\%$}.
+  \item \texttt{Airport\_fee}, \texttt{RatecodeID}, \texttt{mta\_tax}, and \texttt{improvement\_surcharge}: discovered automatically via Boyer--Moore \texttt{CrossFD} from \texttt{PULocationID}, \texttt{fare\_amount}, and \texttt{mta\_tax}, shrinking those columns by \textbf{$-50.8\%$} to \textbf{$-93.9\%$}.
+\end{itemize}
+
+\paragraph{ClickBench 105-Column Autopsy and the \texttt{v0.9.0} Breakthrough.}
+ClickBench \texttt{hits\_0} (100k$\times$105) serves as a stringent stress test for wide web-analytics tables. In an earlier ablation (\texttt{v0.8.1}), \dasr{} won on 94 of 105 columns ($-775$\,KB saved in RG0) yet lost \textbf{$+39.6\%$ overall} (8,894\,KB vs. 6,372\,KB Parquet~v2) because \emph{just 8 columns} created a $+2{,}552$\,KB deficit: three 64-bit hash columns with 4,761--13,912 distinct values (\texttt{UserID}, \texttt{RefererHash}, \texttt{URLHash}) that overflowed the 2,048-symbol rANS table cap into raw 64-bit bit-packing ($+1{,}014$\,KB), and five repeated multi-byte UTF-8 string columns with 953--12,856 distinct values (\texttt{Title}, \texttt{Referer}, \texttt{URL}, \texttt{SearchPhrase}, \texttt{OriginalURL}) that fell back to full-column LZ77 ($+1{,}539$\,KB).
+
+Introducing \texttt{IntDict} and UTF-8-aligned \texttt{StrCompressedDict} in \texttt{v0.9.0} eliminated both gaps completely, dropping ClickBench total size by \textbf{47.7\%} (from 8,894.0\,KB to \textbf{4,652.5\,KB}): \textbf{$-27.0\%$} smaller than Parquet~v2 Zstd-9, \textbf{$-24.4\%$} smaller than Parquet~v2 Brotli-8, \textbf{$-38.6\%$} smaller than Vortex (which was $+18.8\%$ larger than Parquet~v2), \textbf{$-43.4\%$} smaller than ORC, and \textbf{$-62.9\%$} smaller than DuckDB~2.0.1. Full disk decode latency on ClickBench is 32.4\,ms, outperforming Lance (33.3\,ms), CSV+Zstd (45.0\,ms), ORC (75.0\,ms), and DuckDB (79.4\,ms), though trailing SIMD-accelerated Parquet~v2 (17.8\,ms) and Vortex (14.2\,ms).
+
+\subsection{Tier 2 \& Tier 3: Standard Analytical and Hostile Stress Suites}
+\label{sec:tier23}
+
+To verify robustness beyond NYC Taxi and ClickBench, Table~\ref{tab:tier23_suite} and Figure~\ref{fig:size}(b) report results across 12 additional 100k-row datasets: 7 domain tables (\textbf{S1} Financial Ticks, \textbf{S2} ERP Orders, \textbf{S3} IoT Telemetry, \textbf{S4} Unsorted Events, \textbf{S5} Noisy Adversarial, \textbf{S6} Mixed Float64+Nulls, \textbf{S7} High-Card Web Logs) and 5 specifically engineered hostile stress datasets (\textbf{H1} Sparse Outliers + Zipf-5k + Mid-Group Regime Shift, \textbf{H2} Unstructured JSON + User-Agent + UUIDv4, \textbf{H3} Wide 40-Column Enterprise Table, \textbf{H4} Noisy Scientific Float64 + 20\% NULLs, \textbf{H5} Cross-Type \texttt{Int$\leftrightarrow$Str} Functional Dependencies).
+
+\input{tab2_tier23.tex}
+
+\dasr{}~v0.9.0 achieves the smallest file size on \textbf{12 out of 12 datasets}, reducing storage by \textbf{53.2\%--85.3\%} on S1--S7 and \textbf{25.8\%--78.9\%} on H1--H5 relative to Parquet~v2 Zstd-9, while beating ORC, DuckDB, Lance, and Vortex on every single table. Notable highlights include:
+\begin{itemize}[leftmargin=*,nosep]
+  \item \textbf{Hostile unstructured text (H2):} \texttt{StrCompressedDict} + \texttt{StrLzRans} shrinks JSON/UserAgent/UUIDv4 by \textbf{$-31.1\%$} vs. Parquet~v2 and \textbf{$-42.3\%$} vs. Vortex.
+  \item \textbf{Wide 40-column enterprise table (H3):} \dasr{} is \textbf{$-35.3\%$} smaller than Parquet~v2 and \textbf{$-23.6\%$} smaller than Vortex, while decoding \emph{faster} than Parquet~v2 (\textbf{7.2\,ms} vs. 9.8\,ms).
+  \item \textbf{Non-decimal scientific floats with 20\% NULLs (H4):} Even when decimal lifting cannot apply and 20\% of rows are null, \texttt{FloatSci} reduces size by \textbf{$-25.8\%$} vs. Parquet~v2 and \textbf{$-21.0\%$} vs. Vortex.
+  \item \textbf{Full-scan decode parity:} Across 9 of the 12 datasets, \dasr{}~v0.9.0 decodes faster than or equal to Parquet~v2 Zstd-9 (e.g., S3 IoT: 1.9\,ms vs. 4.7\,ms; S1 Financial: 2.0\,ms vs. 3.2\,ms).
+\end{itemize}
+
+\subsection{True Disk Partial I/O: Column Pruning and Zone-Map Pushdown}
+\label{sec:disk}
+
+Table~\ref{tab:disk_queries} and Figure~\ref{fig:disk} evaluate end-to-end disk queries using \texttt{DasrFileReader} (\texttt{File::seek}) against Parquet~v2, Lance, and DuckDB on NYC Yellow (500k$\times$19) and ClickBench (100k$\times$105).
+
+\input{tab3_disk.tex}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_disk_queries.pdf}
+  \caption{True disk partial I/O queries on NYC Yellow (500k$\times$19) and ClickBench (100k$\times$105). \textbf{(a)}~Median end-to-end latency across 5 runs. \textbf{(b)}~Exact fraction of file bytes read by \dasr{} via \texttt{File::seek}, contrasting selective pushdown (3.49\%--5.64\% read) with 2-base DAG fan-in on \texttt{SELECT total\_amount} (24.05\% read).}
+  \label{fig:disk}
+\end{figure}
+
+On selective predicate pushdown queries, \dasr{} outperforms all baselines: \texttt{WHERE pickup BETWEEN 1\%} on NYC Yellow skips 7 of 8 row groups via zone maps, reads just \textbf{5.64\%} of the file (242\,KB), and returns exact Arrow tables in \textbf{1.34\,ms}---\textbf{1.78$\times$ faster} than Parquet~v2 (2.38\,ms) and \textbf{4.37$\times$ faster} than Lance (5.86\,ms). On 105-column ClickBench, \texttt{WHERE EventTime BETWEEN 5\%} reads only \textbf{3.49\%} of the file in \textbf{1.40\,ms} (\textbf{1.58$\times$ faster} than Parquet~v2), and \texttt{SELECT 3/105 cols} completes in \textbf{2.04\,ms} vs. 2.22\,ms for Parquet~v2.
+
+Equally important, the single-column projections on NYC Yellow empirically quantify the exact cost of DAG fan-in: projecting \texttt{Airport\_fee} (1-base FD on \texttt{PULocationID}) reads 8.41\% of the file in 1.94\,ms (nearly matching Parquet's 1.66\,ms), whereas projecting \texttt{total\_amount} (2-base \texttt{CrossLinear2} on \texttt{fare\_amount} and \texttt{tip\_amount}) reads 24.05\% of the file in 2.74\,ms vs. 1.60\,ms for Parquet~v2. Because Theorem~\ref{thm:dag} caps DAG depth at $\le 2$, this amplification remains strictly bounded and predictable.
+
+\subsection{Multi-Threaded Scaling and Bit-Exact Determinism}
+\label{sec:mt}
+
+Table~\ref{tab:mt_scaling} and Figure~\ref{fig:mt} measure multi-threaded encode and disk-decode scaling from 1 to 16 worker threads on NYC Yellow (8 row groups) and ClickBench (2 row groups, 105 columns).
+
+\input{tab4_mt.tex}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.96\textwidth]{figures/fig4_mt_scaling.pdf}
+  \caption{Multi-threaded scaling (1T--16T) and bit-exact \texttt{SHA-256} determinism on NYC Yellow (500k$\times$19) and ClickBench (100k$\times$105). Every thread count produces an identical \texttt{SHA-256} digest.}
+  \label{fig:mt}
+\end{figure}
+
+On NYC Yellow, \dasr{} scales smoothly to \textbf{4.34$\times$} in encoding (1,392.5\,ms $\to$ 320.8\,ms) and \textbf{2.54$\times$} in disk decoding (41.3\,ms $\to$ 16.3\,ms), emitting the identical \texttt{SHA-256} prefix \texttt{0419d51a6dcefc95} at every thread count. On 105-column ClickBench---which has only 2 row groups, forcing intra-group parallelism---our v0.9.0 allocator optimizations (zero-alloc epoch scratch buffers in Pass~2, 3$\times$ deduplication gate for \texttt{StrLzRans}, and capping \texttt{col\_threads $\le 4$}) turned a $0.51\times$ multi-threaded regression in v0.8.1 into a \textbf{3.27$\times$} encode speedup (3,466.8\,ms $\to$ 1,060.3\,ms) and \textbf{2.23$\times$} decode speedup (73.2\,ms $\to$ 32.8\,ms), with bit-exact \texttt{SHA-256} digest \texttt{0cae2056110b670f}.
+
+\section{Discussion, Trade-offs, and Threats to Validity}
+\label{sec:discussion}
+
+To support realistic engineering adoption, we highlight four concrete trade-offs and methodological caveats observed in our evaluation:
+
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{Wide-Schema Encode Latency:} While \dasr{} encodes NYC Yellow (19 columns) faster than Parquet~v2 Zstd-9 (380\,ms vs. 422\,ms), exploring candidate cross-column relationships across 105 ClickBench columns takes 1,088\,ms---$2.0\times$ slower than Parquet~v2 Zstd-9 (534\,ms) and $7.3\times$ slower than Vortex (150\,ms), though still faster than Parquet~v2 Brotli-8 (1,623\,ms). \dasr{} is therefore best suited for write-once, read-many analytical storage, cloud object-store archival, and bandwidth-constrained transfer pipelines rather than ultra-low-latency streaming ingestion.
+  \item \textbf{Scalar rANS Decode vs. SIMD Vectorization:} Full-table disk decode on NYC Yellow (19.4\,ms vs. 14.1\,ms Parquet~v2) and ClickBench (32.4\,ms vs. 14.2\,ms Vortex) reflects a classic space--CPU trade-off: our pure-Rust scalar rANS and cross-column reconstruction loops execute more CPU instructions per value than C++ AVX2/SIMD decoders in Arrow/Vortex. Vectorizing 4-way rANS and exposing the Arrow C Data Interface (removing \texttt{ctypes} marshaling) are primary targets for future releases.
+  \item \textbf{DAG Fan-in Overhead on Derived Single-Column Projections:} As measured on \texttt{SELECT total\_amount} (24.05\% disk I/O, 2.74\,ms vs. 1.60\,ms), projecting a heavily derived column must also fetch its parent columns. Future versions can introduce a user-tunable \emph{fan-in budget} (e.g., requiring a cross-column chart to save $\ge 35\%$ before adding a dependency edge) to let administrators trade compression ratio for stricter projection isolation.
+  \item \textbf{Benchmarking Threats to Validity:} Two baseline artifacts warrant explicit disclosure. First, DuckDB's transactional storage format allocates fixed 256\,KB storage blocks and catalog metadata, which amplifies its reported size on smaller 56k--100k tables (though even on 500k NYC Yellow and 100k$\times$105 ClickBench, DuckDB remains 13.3\,MB and 12.6\,MB vs. \dasr{}'s 4.2\,MB and 4.7\,MB). Second, DuckDB query timings in Table~\ref{tab:disk_queries} open a fresh read-only connection per timed query (${\approx}16$--$18$\,ms connection initialization), whereas a warm long-lived DuckDB session executes those queries in sub-millisecond to low-millisecond time. Finally, ClickBench \texttt{uint16} columns were widened to \texttt{int32} solely for Apache ORC, as ORC lacks unsigned integer types; all other formats received bit-identical schemas.
+\end{enumerate}
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+\dasr{}~v0.9.0 demonstrates that combining Minimum Description Length single-column adaptive coding with a bounded-depth ($\text{depth} \le 2$) cross-column dependency DAG is both theoretically sound and practically deployable for modern Apache Arrow data lakes. By pairing lossless decimal float lifting, $O(n)$ Boyer--Moore functional dependencies, and high-cardinality compressed dictionaries (\texttt{IntDict} and UTF-8-aligned \texttt{StrCompressedDict}) with true \texttt{File::seek} partial disk I/O and bit-exact multi-threaded determinism, \dasr{} achieves the smallest footprint across all 15 evaluated real-world, analytical, and hostile datasets---reducing storage by 27.0\%--59.3\% on real public corpora relative to tuned Parquet~v2 and 38.6\%--51.4\% relative to Vortex---while accelerating selective disk pushdown queries by up to $1.78\times$.
+
+\begin{thebibliography}{17}
+
+\bibitem{parquet}
+Apache Software Foundation.
+\newblock Apache Parquet Format Specification (v2.6 / DataPageV2).
+\newblock \url{https://parquet.apache.org/}, 2024.
+
+\bibitem{orc}
+Apache Software Foundation.
+\newblock Apache ORC: Optimized Row Columnar File Format Specification.
+\newblock \url{https://orc.apache.org/}, 2024.
+
+\bibitem{zstd}
+Y.~Collet and M.~Kucherawy.
+\newblock Zstandard Compression and the `application/zstd' Media Type.
+\newblock \emph{IETF RFC 8878}, 2021.
+
+\bibitem{btrblocks}
+M.~Kuschewski, D.~Sauerwein, A.~Alhomssi, and V.~Leis.
+\newblock BtrBlocks: Efficient Columnar Compression for Data Lakes.
+\newblock \emph{Proc. ACM Manag. Data (SIGMOD)}, 1(2):118:1--118:26, 2023.
+
+\bibitem{vortex}
+SpiralDB / LF AI \& Data Foundation.
+\newblock Vortex: An Extensible, State-of-the-Art Columnar File Format.
+\newblock \url{https://github.com/vortex-data/vortex}, 2025--2026.
+
+\bibitem{duckdb}
+M.~Raasveldt and H.~M{\"u}hleisen.
+\newblock DuckDB: An Embeddable Analytical Database.
+\newblock \emph{Proc. ACM SIGMOD}, pp.~1981--1984, 2019.
+
+\bibitem{alp}
+A.~Afroozeh, L.~X.~Kuffo, and P.~Boncz.
+\newblock ALP: Adaptive Lossless Floating-Point Compression.
+\newblock \emph{Proc. ACM Manag. Data (SIGMOD)}, 1(4):230:1--230:26, 2023.
+
+\bibitem{fsst}
+P.~Boncz, T.~Neumann, and V.~Leis.
+\newblock FSST: Fast Random Access String Compression.
+\newblock \emph{Proc. VLDB Endow.}, 13(11):2649--2661, 2020.
+
+\bibitem{fastlanes}
+A.~Afroozeh and P.~Boncz.
+\newblock The FastLanes Compression Layout: Decoding $>100$ Billion Integers per Second with Scalar Code.
+\newblock \emph{Proc. VLDB Endow.}, 16(9):2132--2144, 2023.
+
+\bibitem{lance}
+LanceDB.
+\newblock Lance: Modern Columnar Data Format for ML and Lakehouse Workloads.
+\newblock \url{https://github.com/lancedb/lance}, 2024--2026.
+
+\bibitem{clickbench}
+ClickHouse Inc.
+\newblock ClickBench: A Benchmark for Analytical Databases.
+\newblock \url{https://benchmark.clickhouse.com/}, 2022--2026.
+
+\bibitem{rissanen1978}
+J.~Rissanen.
+\newblock Modeling by Shortest Data Description.
+\newblock \emph{Automatica}, 14(5):465--471, 1978.
+
+\bibitem{duda2014rans}
+J.~Duda.
+\newblock Asymmetric Numeral Systems: Entropy Coding Combining Speed of Huffman Coding with Compression Rate of Arithmetic Coding.
+\newblock \emph{Technical Report, Jagiellonian University}, 2014.
+
+\bibitem{cstore}
+D.~Abadi, S.~Madden, and M.~Ferreira.
+\newblock Integrating Compression and Execution in Column-Oriented Database Systems.
+\newblock \emph{Proc. ACM SIGMOD}, pp.~671--682, 2006.
+
+\bibitem{corbit}
+H.~Liu, C.~Li, and Y.~Wang.
+\newblock Correlation-Aware Columnar Compression for Analytical Workloads.
+\newblock \emph{IEEE Trans. Knowl. Data Eng.}, 2021.
+
+\bibitem{deepcorr}
+Y.~Geng, C.~Liu, et~al.
+\newblock Exploiting Soft Functional Dependencies for Columnar Database Compression.
+\newblock \emph{Proc. VLDB Endow.}, 2022.
+
+\bibitem{squish}
+Y.~Gao and A.~Parameswaran.
+\newblock Squish: Near-Optimal Compression for Archival of Relational Datasets.
+\newblock \emph{Proc. ACM SIGKDD}, pp.~1575--1584, 2016.
+
+\end{thebibliography}
+
+\end{document}

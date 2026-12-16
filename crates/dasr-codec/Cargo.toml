@@ -1,0 +1,7 @@
+[package]
+name = "dasr-codec"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+dasr-core = { path = "../dasr-core" }

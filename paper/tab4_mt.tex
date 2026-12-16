@@ -1,0 +1,22 @@
+\begin{table}[t]
+\centering
+\caption{Multi-threaded scaling and bit-exact \texttt{SHA-256} determinism from 1 to 16 worker threads on real-world corpora.}
+\label{tab:mt_scaling}
+\footnotesize
+\setlength{\tabcolsep}{5.0pt}
+\begin{tabular}{@{}l r rr rr l@{}}
+\toprule
+\textbf{Dataset} & \textbf{Threads} & \textbf{Enc (ms)} & \textbf{Speedup} & \textbf{Dec (ms)} & \textbf{Speedup} & \textbf{SHA-256 Prefix} \\
+\midrule
+NYC Yellow (500k x 19) & 1T & 1392.5 & 1.00$\times$ & 41.3 & 1.00$\times$ & \texttt{0419d51a6dcefc95} \\
+NYC Yellow (500k x 19) & 2T & 793.2 & 1.76$\times$ & 26.1 & 1.58$\times$ & \texttt{0419d51a6dcefc95} \\
+NYC Yellow (500k x 19) & 4T & 475.5 & 2.93$\times$ & 16.5 & 2.50$\times$ & \texttt{0419d51a6dcefc95} \\
+NYC Yellow (500k x 19) & 16T & 320.9 & 4.34$\times$ & 16.3 & 2.54$\times$ & \texttt{0419d51a6dcefc95} \\
+\midrule
+ClickBench (100k x 105) & 1T & 3466.8 & 1.00$\times$ & 73.2 & 1.00$\times$ & \texttt{0cae2056110b670f} \\
+ClickBench (100k x 105) & 2T & 2373.9 & 1.46$\times$ & 55.6 & 1.32$\times$ & \texttt{0cae2056110b670f} \\
+ClickBench (100k x 105) & 4T & 1468.1 & 2.36$\times$ & 39.8 & 1.84$\times$ & \texttt{0cae2056110b670f} \\
+ClickBench (100k x 105) & 16T & 1060.3 & 3.27$\times$ & 32.8 & 2.23$\times$ & \texttt{0cae2056110b670f} \\
+\bottomrule
+\end{tabular}
+\end{table}
